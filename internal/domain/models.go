@@ -1,43 +1,40 @@
 package domain
 
+import (
+	"time"
+)
 
+type Post struct {
+	ID        string    `json:"id"`
+	Title     string    `json:"title"`
+	Content   string    `json:"content"`
+	ImageURL  string    `json:"image_url"`
+	User      User      `json:"user"`
+	CreatedAt time.Time `json:"created_at"`
+	Comments  []Comment `json:"comments"`
+	IsDeleted bool      `json:"is_deleted"`
+}
 
+type Comment struct {
+	ID        string    `json:"id"`
+	PostID    string    `json:"post_id"`
+	ParentID  string    `json:"parent_id"`
+	Content   string    `json:"content"`
+	User      User      `json:"user"`
+	CreatedAt time.Time `json:"created_at"`
+}
 
+type User struct {
+	SessionID string `json:"session_id"`
+	Name      string `json:"name"`
+	AvatarURL string `json:"avatar_url"`
+}
 
+type AvatarClient interface {
+	GetRandomCharacter() (*Character, error)
+}
 
-
-
-
-
-
-// type S3Storage interface {
-// 	Upload(file []byte, filename string) (string, error)
-// }
-
-// type AvatarService interface {
-// 	GetRandomAvatar() (Avatar, error)
-// 	GetRandomUser() (User, error)
-
-// }
-
-// // internal/domain/service.go
-// type BoardService struct {
-// 	postRepo     PostRepository
-// 	userRepo     UserRepository
-// 	avatarClient AvatarClient
-// }
-
-// type BoardService interface {
-// 	CreatePost(post Post) error
-// 	AddComment(postID string, comment Comment) error
-// 	GetAllPosts() ([]Post, error)
-// 	GetArchived() ([]Post, error)
-// }
-
-// func NewBoardService(pr PostRepository, ur UserRepository, ac AvatarClient) *BoardService {
-// 	return &BoardService{pr, ur, ac}
-// }
-
-// func (s *BoardService) CreatePost(title, content, imageURL string, user User) (*Post, error) {
-// 	// business logic here
-// }
+type Character struct {
+	Name  string `json:"name"`
+	Image string `json:"image"`
+}
