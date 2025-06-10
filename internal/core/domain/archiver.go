@@ -5,10 +5,7 @@ import (
 	"time"
 )
 
-type Archiver struct {
-	postRepo PostRepository
-	interval time.Duration
-}
+
 
 func NewArchiver(pr PostRepository, interval time.Duration) *Archiver {
 	return &Archiver{

@@ -1,15 +1,13 @@
 package domain
 
-import "time"
+type AvatarClient interface {
+	GetRandomCharacter() (*Character, error)
+}
 
-type Post struct {
-	ID        string
-	Title     string
-	Content   string
-	ImageURL  string
-	User      User
-	CreatedAt time.Time
-	Comments  []Comment
+
+type UserRepository interface {
+	GetOrCreate(sessionID string) (*User, error)
+	UpdateName(sessionID, name string) error
 }
 
 type PostRepository interface {
@@ -22,4 +20,9 @@ type PostRepository interface {
 	ArchivePost(id string) error
 	GetArchivedPosts() ([]Post, error)
 	GetPostsToArchive() ([]Post, error) // for background cleanup
+}
+
+type ImageStorage interface {
+	UploadImage(filename string, data []byte) (string, error)
+	DeleteImage(url string) error
 }

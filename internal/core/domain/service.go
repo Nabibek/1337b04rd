@@ -5,12 +5,7 @@ import (
 	"time"
 )
 
-type BoardService struct {
-	postRepo     PostRepository
-	userRepo     UserRepository
-	avatarClient AvatarClient
-	imageStorage ImageStorage
-}
+
 
 func NewBoardService(pr PostRepository, ur UserRepository, ac AvatarClient, is ImageStorage) *BoardService {
 	return &BoardService{
