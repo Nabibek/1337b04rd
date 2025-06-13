@@ -1,9 +1,11 @@
 package main
 
 import (
+	"bufio"
 	"fmt"
 	"net/http"
 	"os"
+	"strings"
 	// "context"
 	// "database/sql"
 	// "flag"
@@ -24,10 +26,15 @@ import (
 )
 
 func main() {
+	err := loadEnvFile(".env")
+	if err != nil {
+		fmt.Println(err)
+	}
+
 	port := os.Getenv("PORT")
-	// if port == "" {
-	// 	port = "3000"
-	// }
+	if port == "" {
+		fmt.Println("PORT value is not assigned")
+	}
 
 	http.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
 		fmt.Fprintf(w, "Go app running on port %s", port)
@@ -35,6 +42,36 @@ func main() {
 
 	fmt.Println("Server starting on port", port)
 	http.ListenAndServe(":"+port, nil)
+}
+
+func loadEnvFile(filename string) error{
+	file, err := os.Open(filename)
+	if err != nil {
+		return err
+	}
+	defer file.Close()
+
+	scanner := bufio.NewScanner(file)
+
+	for scanner.Scan(){
+		line := scanner.Text()
+
+		if strings.HasPrefix(line, "#") || strings.TrimSpace(line) =="" {
+			continue
+		}
+
+		parts := strings.SplitN(line, "=", 2)
+
+		if len(parts) !=2 {
+			continue
+		}
+
+		key := strings.TrimSpace(parts[0])
+		value := strings.TrimSpace(parts[1])
+
+		os.Setenv(key, value)
+	}
+	return scanner.Err()
 }
 
 // func main() {
