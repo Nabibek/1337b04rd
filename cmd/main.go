@@ -37,13 +37,14 @@ func main() {
 	}
 
 	http.HandleFunc("/", handler)
+	http.HandleFunc("/a", handler)
 
 	fmt.Println("Server starting on port", port)
 	http.ListenAndServe(":"+port, nil)
 }
 
 func handler(w http.ResponseWriter, r *http.Request) {
-	fmt.Fprintf(w, "GO GO GOG GO GOG OG")
+	http.ServeFile(w, r, "static/templates/create-post.html") 
 }
 
 func loadEnvFile(filename string) error {
