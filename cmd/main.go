@@ -36,15 +36,17 @@ func main() {
 		fmt.Println("PORT value is not assigned")
 	}
 
-	http.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
-		fmt.Fprintf(w, "Go app running on port %s", port)
-	})
+	http.HandleFunc("/", handler)
 
 	fmt.Println("Server starting on port", port)
 	http.ListenAndServe(":"+port, nil)
 }
 
-func loadEnvFile(filename string) error{
+func handler(w http.ResponseWriter, r *http.Request) {
+	fmt.Fprintf(w, "GO GO GOG GO GOG OG")
+}
+
+func loadEnvFile(filename string) error {
 	file, err := os.Open(filename)
 	if err != nil {
 		return err
@@ -53,16 +55,16 @@ func loadEnvFile(filename string) error{
 
 	scanner := bufio.NewScanner(file)
 
-	for scanner.Scan(){
+	for scanner.Scan() {
 		line := scanner.Text()
 
-		if strings.HasPrefix(line, "#") || strings.TrimSpace(line) =="" {
+		if strings.HasPrefix(line, "#") || strings.TrimSpace(line) == "" {
 			continue
 		}
 
 		parts := strings.SplitN(line, "=", 2)
 
-		if len(parts) !=2 {
+		if len(parts) != 2 {
 			continue
 		}
 
