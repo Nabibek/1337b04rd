@@ -6,6 +6,8 @@ import (
 	"net/http"
 	"os"
 	"strings"
+
+	"1337b04rd/internal/api"
 	// "context"
 	// "database/sql"
 	// "flag"
@@ -36,15 +38,10 @@ func main() {
 		fmt.Println("PORT value is not assigned")
 	}
 
-	http.HandleFunc("/", handler)
-	http.HandleFunc("/a", handler)
+	router := router.NewRouter()
 
 	fmt.Println("Server starting on port", port)
-	http.ListenAndServe(":"+port, nil)
-}
-
-func handler(w http.ResponseWriter, r *http.Request) {
-	http.ServeFile(w, r, "static/templates/create-post.html") 
+	http.ListenAndServe(":"+port, router)
 }
 
 func loadEnvFile(filename string) error {
