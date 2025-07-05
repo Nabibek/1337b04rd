@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AnonPost - Anonymous Discussions</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        .post:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.3);
+        }
+        .vote-btn:hover {
+            transform: scale(1.1);
+        }
+        .comment-box {
+            transition: all 0.3s ease;
+            max-height: 0;
+            overflow: hidden;
+        }
+        .comment-box.active {
+            max-height: 500px;
+        }
+        .fade-in {
+            animation: fadeIn 0.5s;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+    </style>
+</head>
+<body class="bg-gray-900 text-gray-200 min-h-screen">
+    <!-- Header -->
+    <header class="bg-gray-800 shadow-lg sticky top-0 z-50">
+        <div class="container mx-auto px-4 py-3 flex items-center justify-between">
+            <div class="flex items-center space-x-2">
+                <div class="bg-purple-600 p-2 rounded-full">
+                    <i class="fas fa-user-secret text-white text-xl"></i>
+                </div>
+                <h1 class="text-xl font-bold text-purple-400">AnonPost</h1>
+            </div>
+            
+            <div class="hidden md:flex items-center space-x-4">
+                <div class="relative">
+                    <input type="text" placeholder="Search anonymous posts..." 
+                           class="bg-gray-700 px-4 py-2 rounded-full w-64 focus:outline-none focus:ring-2 focus:ring-purple-500">
+                    <i class="fas fa-search absolute right-3 top-2.5 text-gray-400"></i>
+                </div>
+                <button class="bg-purple-600 hover:bg-purple-700 px-4 py-2 rounded-full font-medium transition">
+                     Archive
+                </button>
+                <button class="bg-purple-600 hover:bg-purple-700 px-4 py-2 rounded-full font-medium transition">
+                    <i class="fas fa-plus mr-1"></i> New Post
+                </button>
+            </div>
+            
+            <div class="md:hidden">
+                <button id="mobile-menu-btn" class="text-gray-300 hover:text-white">
+                    <i class="fas fa-bars text-xl"></i>
+                </button>
+            </div>
+        </div>
+        
+        <!-- Mobile Menu -->
+
+        <div id="mobile-menu" class="hidden bg-gray-800 px-4 py-3 border-t border-gray-700">
+            <div class="flex flex-col space-y-3">
+                <input type="text" placeholder="Search..." 
+                       class="bg-gray-700 px-4 py-2 rounded-full focus:outline-none focus:ring-2 focus:ring-purple-500">
+                       <button class="bg-purple-600 hover:bg-purple-700 px-4 py-2 rounded-full font-medium transition">
+                        <i class="fas fa-plus mr-1"></i> Archive
+                    </button>
+                <button class="bg-purple-600 hover:bg-purple-700 px-4 py-2 rounded-full font-medium transition">
+                    <i class="fas fa-plus mr-1"></i> New Post
+                </button>
+
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="container mx-auto px-4 py-6">
+        <!-- Posts Feed -->
+        <div class="flex-1">
+            <!-- Sample Posts -->
+            <div id="posts-container">
+                <!-- Post 1 -->
+                <div class="bg-gray-800 rounded-lg p-4 mb-4 shadow-lg post transition cursor-pointer fade-in">
+                    <div class="flex">
+                        <!-- Vote buttons -->
+                        <div class="flex flex-col items-center mr-4">
+                            <div class="w-10 h-10 rounded-full bg-gray-700 flex items-center justify-center">
+                                <i class="fas fa-user text-gray-400"></i>
+                            </div>
+                        </div>
+                        
+                        <!-- Post content -->
+                        <div class="flex-1">
+                            <div class="flex items-center text-sm text-gray-400 mb-2">
+                                <span class="bg-gray-700 px-2 py-1 rounded mr-2">r/Confessions</span>
+                                <span>Posted by <span class="text-purple-400">Anonymous</span> 5h ago</span>
+                            </div>
+                            
+                            <h3 class="text-xl font-semibold mb-2">I pretended to be sick to skip work today and I don't feel guilty at all</h3>
+                            <p class="text-gray-300 mb-3">I just needed a mental health day. The workload has been insane lately and my boss doesn't seem to care. I spent the day watching movies and playing video games. Best decision I've made in weeks.</p>
+                            
+                            <div class="flex items-center justify-between text-gray-400 text-sm">
+                                <div class="flex space-x-4">
+                                    <button class="flex items-center hover:text-purple-400 transition comment-trigger">
+                                        <i class="fas fa-comment-alt mr-1"></i> 342 comments
+                                    </button>
+                                    <button class="flex items-center hover:text-purple-400 transition">
+                                        <i class="fas fa-share mr-1"></i> Share
+                                    </button>
+                                    <button class="flex items-center hover:text-purple-400 transition">
+                                        <i class="fas fa-bookmark mr-1"></i> Save
+                                    </button>
+                                </div>
+                                <button class="hover:text-purple-400 transition">
+                                    <i class="fas fa-ellipsis-h"></i>
+                                </button>
+                            </div>
+                            
+                            <!-- Comment section -->
+                            <div class="comment-box mt-3">
+                                <div class="bg-gray-700 rounded-lg p-3 mb-3">
+                                    <div class="flex items-center space-x-2 mb-2">
+                                        <div class="w-8 h-8 rounded-full bg-gray-600 flex items-center justify-center">
+                                            <i class="fas fa-user text-xs"></i>
+                                        </div>
+                                        <span class="text-sm text-purple-400">Anonymous</span>
+                                    </div>
+                                    <p class="text-gray-300 text-sm">I do this at least once a month. No shame in taking care of yourself.</p>
+                                    <div class="flex items-center mt-2 text-xs text-gray-400 space-x-3">
+                                        <span>3h ago</span>
+                                        <button class="hover:text-purple-400">Reply</button>
+                                        <button class="hover:text-purple-400">Report</button>
+                                    </div>
+                                </div>
+                                
+                                <div class="flex items-center space-x-3">
+                                    <div class="w-8 h-8 rounded-full bg-gray-600 flex items-center justify-center">
+                                        <i class="fas fa-user text-xs"></i>
+                                    </div>
+                                    <input type="text" placeholder="Add a comment..." 
+                                           class="flex-1 bg-gray-700 px-3 py-2 rounded-full text-sm focus:outline-none focus:ring-2 focus:ring-purple-500">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Load More Button -->
+            <div class="text-center mt-6">
+                <button class="bg-gray-800 hover:bg-gray-700 px-6 py-3 rounded-full font-medium transition">
+                    <i class="fas fa-sync-alt mr-2"></i> Load More Posts
+                </button>
+            </div>
+        </div>
+        
+    </main>
+    
+    <!-- Footer -->
+    <footer class="bg-gray-800 py-6 border-t border-gray-700">
+        <div class="container mx-auto px-4">
+            <div class="flex flex-col md:flex-row justify-between items-center">
+                <div class="flex items-center space-x-2 mb-4 md:mb-0">
+                    <div class="bg-purple-600 p-2 rounded-full">
+                        <i class="fas fa-user-secret text-white"></i>
+                    </div>
+                    <span class="font-bold text-purple-400">AnonPost</span>
+                </div>
+                
+                <div class="flex flex-wrap justify-center gap-4 text-sm text-gray-400">
+                    <a href="#" class="hover:text-purple-400 transition">About</a>
+                    <a href="#" class="hover:text-purple-400 transition">Privacy</a>
+                    <a href="#" class="hover:text-purple-400 transition">Terms</a>
+                    <a href="#" class="hover:text-purple-400 transition">Content Policy</a>
+                    <a href="#" class="hover:text-purple-400 transition">Help</a>
+                </div>
+                
+                <div class="flex space-x-4 mt-4 md:mt-0">
+                    <a href="#" class="text-gray-400 hover:text-purple-400 transition">
+                        <i class="fab fa-twitter"></i>
+                    </a>
+                    <a href="#" class="text-gray-400 hover:text-purple-400 transition">
+                        <i class="fab fa-github"></i>
+                    </a>
+                    <a href="#" class="text-gray-400 hover:text-purple-400 transition">
+                        <i class="fab fa-discord"></i>
+                    </a>
+                </div>
+            </div>
+            
+            <div class="mt-6 text-center text-xs text-gray-500">
+                <p>© 2023 AnonPost. All rights reserved. Anonymity guaranteed.</p>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        // Mobile menu toggle
+        const mobileMenuBtn = document.getElementById('mobile-menu-btn');
+        const mobileMenu = document.getElementById('mobile-menu');
+        
+        mobileMenuBtn.addEventListener('click', () => {
+            mobileMenu.classList.toggle('hidden');
+        });
+        
+        // Show post form
+        function showPostForm() {
+            const postForm = document.getElementById('post-form');
+            postForm.classList.toggle('hidden');
+        }
+        
+        // Toggle comment sections
+        const commentTriggers = document.querySelectorAll('.comment-trigger');
+        
+        commentTriggers.forEach(trigger => {
+            trigger.addEventListener('click', (e) => {
+                e.stopPropagation();
+                const commentBox = trigger.closest('.post').querySelector('.comment-box');
+                commentBox.classList.toggle('active');
+            });
+        });
+        
+        // Close comment sections when clicking on post
+        const posts = document.querySelectorAll('.post');
+        
+        posts.forEach(post => {
+            post.addEventListener('click', (e) => {
+                // Only close if clicking on the post itself, not on buttons or links
+                if (e.target === post || e.target.classList.contains('post')) {
+                    const commentBox = post.querySelector('.comment-box');
+                    if (commentBox.classList.contains('active')) {
+                        commentBox.classList.remove('active');
+                    }
+                }
+            });
+        });
+        
+        // Simulate loading more posts
+        const loadMoreBtn = document.querySelector('button:has(.fa-sync-alt)');
+        const postsContainer = document.getElementById('posts-container');
+        
+        if (loadMoreBtn) {
+            loadMoreBtn.addEventListener('click', () => {
+                loadMoreBtn.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i> Loading...';
+                
+                // Simulate API call delay
+                setTimeout(() => {
+                    // In a real app, you would fetch more posts from an API
+                    // Here we just clone existing posts for demonstration
+                    const firstPost = postsContainer.querySelector('.post').cloneNode(true);
+                    postsContainer.appendChild(firstPost);
+                    
+                    loadMoreBtn.innerHTML = '<i class="fas fa-sync-alt mr-2"></i> Load More Posts';
+                }, 1500);
+            });
+        }
+    </script>
+</body>
+</html>

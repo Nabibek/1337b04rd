@@ -42,3 +42,7 @@ func CreatePost(w http.ResponseWriter, r *http.Request) {
 		fmt.Println("No file uploaded.")
 	}
 }
+
+func Homepage(w http.ResponseWriter, r *http.Request) {
+	http.ServeFile(w, r, "static/templates/site.html")
+}
