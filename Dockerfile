@@ -1,10 +1,13 @@
 FROM  golang:1.22
 
-WORKDIR /imageboard
+WORKDIR /app
 
 COPY go.mod go.sum ./
 
 COPY . .
+COPY wait-for-db.sh .
+RUN chmod +x wait-for-db.sh
+
 
 RUN go build -o main ./cmd/main.go
 

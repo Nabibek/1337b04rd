@@ -1,14 +1,19 @@
+DROP TABLE IF EXISTS posts;
+DROP TABLE IF EXISTS users;
+DROP TABLE IF EXISTS comments;
+
 -- Posts table
 CREATE TABLE posts (
     id TEXT PRIMARY KEY,
-    title TEXT NOT NULL,
+    name TEXT,
+    title TEXT,
     content TEXT,
-    image_url TEXT,
-    user_session_id TEXT NOT NULL,
-    user_name TEXT NOT NULL,
-    user_avatar_url TEXT NOT NULL,
-    created_at TIMESTAMP NOT NULL,
-    is_archived BOOLEAN NOT NULL DEFAULT FALSE
+    file_url TEXT,
+    user_session_id TEXT,
+    user_name TEXT NOT,
+    user_avatar_url TEXT,
+    created_at TIMESTAMP,
+    is_archived BOOLEAN DEFAULT FALSE
 );
 
 -- Comments table

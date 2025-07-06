@@ -43,7 +43,7 @@ func InitDB() *sql.DB {
 func InsertPost(post repository.Post) error {
 	_, err := DB.Exec(`
 	Insert into posts (title, content, file_url,created_at) 
-		Values ($1, $2, $3)`, post.Title, post.Content, post.FileURL, time.Now())
+		Values ($1, $2, $3, $4)`, post.Title, post.Content, post.FileURL, time.Now())
 	return err
 }
 
