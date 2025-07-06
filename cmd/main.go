@@ -1,7 +1,8 @@
 package main
 
 import (
-	router "1337b04rd/internal/api"
+	router "1337b04rd/internal/adapters/http"
+	"1337b04rd/internal/adapters/db"
 	"bufio"
 	"fmt"
 	"net/http"
@@ -19,10 +20,12 @@ func main() {
 	if port == "" {
 		fmt.Println("PORT value is not assigned")
 	}
-
+	_ = db.InitDB()
+	defer db.DB.Close()
+	
 	router := router.NewRouter()
 
-	fmt.Println("Server starting on http://localhost:", port)
+	fmt.Println("Server starting on http://localhost:" + port)
 	http.ListenAndServe(":"+port, router)
 }
 

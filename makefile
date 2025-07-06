@@ -1,8 +1,8 @@
 build:
-	docker build -t my-app .
+	docker-compose up --build
 
 run:
-	docker run -p 3000:3000 my-app
+	docker-compose up
 
 config:
 	git config --global user.name alseitkad
@@ -14,3 +14,4 @@ push:
 	else \
 		git add . && git commit -m "$(m)" && git push; \
 	fi
+

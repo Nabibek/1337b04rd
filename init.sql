@@ -8,7 +8,7 @@ CREATE TABLE posts (
     user_name TEXT NOT NULL,
     user_avatar_url TEXT NOT NULL,
     created_at TIMESTAMP NOT NULL,
-    is_deleted BOOLEAN NOT NULL DEFAULT FALSE
+    is_archived BOOLEAN NOT NULL DEFAULT FALSE
 );
 
 -- Comments table
