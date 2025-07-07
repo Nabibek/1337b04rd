@@ -15,3 +15,5 @@ push:
 		git add . && git commit -m "$(m)" && git push; \
 	fi
 
+clean:
+	docker-compose down -v

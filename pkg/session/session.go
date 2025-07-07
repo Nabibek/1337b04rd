@@ -25,3 +25,32 @@ type SessionCookie struct {
 	HttpOnly bool
 	SameSite http.SameSite
 }
+
+
+func HomeHandler(w http.ResponseWriter, r *http.Request) {
+	cookie, err := r.Cookie("session_id")
+	if err != nil || cookie.Value == "" {
+		sessionID := uuid.New().String()
+
+		http.SetCookie(w, &http.Cookie{
+			Name:  "session_id",
+			Value: sessionID,
+			Path: "/",
+			HttpOnly: true,
+		})
+
+		fmt.Fprintf(w, "🆕 New session created: %s\n", sessionID)
+		return
+	}
+	fmt.Fprintf(w, "🔁 Existing session: %s\n", cookie.Value)
+}
+
+func DashboardHandler(w http.ResponseWriter, r *http.Request) {
+	cookie, err := r.Cookie("session_id")
+	if err != nil || cookie.Value == "" {
+		http.Error(w, "Unauthorized - no session", http.StatusUnauthorized)
+		return
+	}
+
+	fmt.Fprintf(w, "🔐 Welcome back, your session is %s\n", cookie.Value)
+}

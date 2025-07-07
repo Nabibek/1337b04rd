@@ -1,17 +1,17 @@
-FROM  golang:1.22
+FROM golang:1.22
 
 WORKDIR /app
 
-COPY go.mod go.sum ./
+RUN apt-get update && apt-get install -y postgresql-client
 
+COPY go.mod go.sum ./
 COPY . .
 COPY wait-for-db.sh .
+
 RUN chmod +x wait-for-db.sh
-
-
 RUN go build -o main ./cmd/main.go
 
 EXPOSE 3000
 
-CMD ["./main"]
-
+# Важно: bash нужен для интерпретации &&
+CMD ["sh", "-c", "./wait-for-db.sh"]
