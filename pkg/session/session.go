@@ -1,7 +1,12 @@
 package session
 
 import (
+	"crypto/rand"
+	"encoding/hex"
+	"fmt"
+	"log"
 	"net/http"
+	"sync"
 	"time"
 )
 
@@ -26,31 +31,57 @@ type SessionCookie struct {
 	SameSite http.SameSite
 }
 
+var (
+	sessions = make(map[string]string)
+	mu       sync.Mutex
+)
 
-func HomeHandler(w http.ResponseWriter, r *http.Request) {
-	cookie, err := r.Cookie("session_id")
-	if err != nil || cookie.Value == "" {
-		sessionID := uuid.New().String()
-
-		http.SetCookie(w, &http.Cookie{
-			Name:  "session_id",
-			Value: sessionID,
-			Path: "/",
-			HttpOnly: true,
-		})
-
-		fmt.Fprintf(w, "🆕 New session created: %s\n", sessionID)
-		return
-	}
-	fmt.Fprintf(w, "🔁 Existing session: %s\n", cookie.Value)
+func generateSessionID() string {
+	bytes := make([]byte, 16)
+	rand.Read(bytes)
+	return hex.EncodeToString(bytes)
 }
 
-func DashboardHandler(w http.ResponseWriter, r *http.Request) {
+func setSession(w http.ResponseWriter, username string) {
+	sessionID := generateSessionID()
+	mu.Lock()
+	sessions[sessionID] = username
+	mu.Unlock()
+
+	http.SetCookie(w, &http.Cookie{
+		Name:     "session_id",
+		Value:    sessionID,
+		Path:     "/",
+		HttpOnly: true,
+	})
+}
+
+func getSession(r *http.Request) (string, bool) {
 	cookie, err := r.Cookie("session_id")
-	if err != nil || cookie.Value == "" {
-		http.Error(w, "Unauthorized - no session", http.StatusUnauthorized)
+	if err != nil {
+		return "", false
+	}
+	mu.Lock()
+	defer mu.Unlock()
+	username, ok := sessions[cookie.Value]
+	return username, ok
+}
+
+func RegSession(w http.ResponseWriter, r *http.Request) {
+	username := r.URL.Query().Get("username")
+	if username == "" {
+		http.Error(w, "Username required", http.StatusBadRequest)
 		return
 	}
+	setSession(w, username)
+	fmt.Fprintf(w, "✅ Logged in as %s\n", username)
+}
 
-	fmt.Fprintf(w, "🔐 Welcome back, your session is %s\n", cookie.Value)
+func CheckSession(w http.ResponseWriter, r *http.Request) {
+	username, ok := getSession(r)
+	if !ok {
+		http.Error(w, "❌ Unauthorized", http.StatusUnauthorized)
+		return
+	}
+	fmt.Fprintf(w, "🔐 Welcome back, %s!\n", username)
 }

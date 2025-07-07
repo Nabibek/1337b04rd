@@ -15,3 +15,4 @@ type Client struct {
 	httpClient *http.Client
 	totalChars int
 }
+
