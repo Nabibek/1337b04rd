@@ -2,12 +2,12 @@ package rickmorty
 
 import (
 	"encoding/json"
-	"fmt"
 	"log"
-	"net/http"
 	"math/rand"
+	"net/http"
 	"strconv"
 )
+
 type Client struct {
 	baseURL    string
 	httpClient *http.Client
@@ -19,13 +19,13 @@ type APIResponse struct {
 }
 
 type Character struct {
-	ID     int `json:"id"`
-	Name   string `json:"name"`
-	Image  string `json:"image"`
+	ID    int    `json:"id"`
+	Name  string `json:"name"`
+	Image string `json:"image"`
 }
 
-func GetCharacter() {
-	randnum := rand.Intn(826)+1
+func GetCharacter() Character {
+	randnum := rand.Intn(826) + 1
 	page := (randnum-1)/20 + 1
 	url := "https://rickandmortyapi.com/api/character/?page=" + strconv.Itoa(page)
 
@@ -42,10 +42,12 @@ func GetCharacter() {
 
 	for _, char := range data.Results {
 		if char.ID == randnum {
-			fmt.Printf("id %d\n", char.ID)
-			fmt.Printf("🧑 Name: %s\n", char.Name)
-			fmt.Printf("🖼️  Image: %s\n\n", char.Image)
+			return Character{
+				ID:    char.ID,
+				Name:  char.Name,
+				Image: char.Image,
+			}
 		}
 	}
+	return Character{}
 }
-
