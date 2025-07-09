@@ -3,6 +3,7 @@ package main
 import (
 	router "1337b04rd/internal/adapters/http"
 	"1337b04rd/internal/adapters/db"
+	"1337b04rd/internal/adapters/s3"
 	"bufio"
 	"fmt"
 	"net/http"
@@ -21,6 +22,7 @@ func main() {
 		fmt.Println("PORT value is not assigned")
 	}
 	_ = db.InitDB()
+	s3.InitMinio()
 	defer db.DB.Close()
 	
 	router := router.NewRouter()

@@ -24,9 +24,16 @@ type Character struct {
 	Image string `json:"image"`
 }
 
-func GetCharacter() Character {
+// 0 to get random character, from 1 to 826 to get character by ID
+func GetRandomCharacter(n int) Character {
 	randnum := rand.Intn(826) + 1
-	page := (randnum-1)/20 + 1
+	var id int
+	if n == 0 {
+		id = randnum
+	} else {
+		id = n
+	}
+	page := (id-1)/20 + 1
 	url := "https://rickandmortyapi.com/api/character/?page=" + strconv.Itoa(page)
 
 	resp, err := http.Get(url)
@@ -41,7 +48,7 @@ func GetCharacter() Character {
 	}
 
 	for _, char := range data.Results {
-		if char.ID == randnum {
+		if char.ID == id {
 			return Character{
 				ID:    char.ID,
 				Name:  char.Name,

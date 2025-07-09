@@ -14,6 +14,10 @@ services:
       - DB_NAME=imageboard
       - DB_PORT=5432
       - DATABASE_URL=postgres://user:1234@db:5432/imageboard?sslmode=disable
+      - MINIO_ENDPOINT=minio:9000
+      - MINIO_BUCKET=newbucket
+      - MINIO_ACCESS_KEY=minioadmin
+      - MINIO_SECRET_KEY=minioadmin
 
   db:
     image: postgres:15
@@ -23,4 +27,19 @@ services:
       - POSTGRES_DB=imageboard
     volumes:
       - ./db/init.sql:/docker-entrypoint-initdb.d/init.sql
-   
+
+  minio:
+    image: minio/minio
+    container_name: minio
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    volumes:
+      - minio-data:/data
+    environment:
+      - MINIO_ROOT_USER=minioadmin
+      - MINIO_ROOT_PASSWORD=minioadmin
+    command: server /data --console-address ":9001"
+
+volumes:
+  minio-data:
