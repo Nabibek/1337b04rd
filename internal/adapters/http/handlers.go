@@ -2,17 +2,20 @@ package http
 
 import (
 	"1337b04rd/internal/adapters/db"
-	"1337b04rd/internal/adapters/s3"
 	"1337b04rd/internal/adapters/rickmorty"
-	"1337b04rd/pkg/session"
+	"1337b04rd/internal/adapters/s3"
 	"1337b04rd/internal/core/repository"
+	"1337b04rd/pkg/session"
 	"fmt"
 	"io"
+	"log"
 	"net/http"
+	"text/template"
 )
 
 func Handler(w http.ResponseWriter, r *http.Request) {
-	http.ServeFile(w, r, "static/templates/create-post.html")
+	tmpl, _ := template.ParseFiles("static/templates/create-post.html")
+	tmpl.Execute(w, nil)
 }
 
 func CreatePost(w http.ResponseWriter, r *http.Request) {
@@ -22,22 +25,27 @@ func CreatePost(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	user, ok := session.GetSession(r)
-	
-	if !ok {
-		newchar:=rickmorty.GetRandomCharacter(0).Name
-		session.SetSession(w, newchar)
-		user=newchar
+	Newpost := repository.Post{
+		Name:    r.FormValue("name"),
+		Title:   r.FormValue("subject"),
+		Content: r.FormValue("comment"),
 	}
 
-	var Newpost repository.Post
+	id, ok := session.GetSession(r)
 
-	Newpost.Name = r.FormValue("name")
-	Newpost.Title = r.FormValue("subject")
-	Newpost.Content = r.FormValue("comment")
+	var character rickmorty.Character
+
+
+	if ok {
+		character = rickmorty.GetRandomCharacter(id)
+	} else {
+		character = rickmorty.GetRandomCharacter(0)
+		session.SetSession(w, character.ID)
+	}
+	Newpost.ImageURL = character.Image
 
 	if Newpost.Name == "" {
-		Newpost.Name = user
+		Newpost.Name = character.Name
 	}
 
 	file, fileHeader, err := r.FormFile("file")
@@ -45,32 +53,47 @@ func CreatePost(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Error reading uploaded file", http.StatusInternalServerError)
 		return
 	}
-	defer func() {
-		if file != nil {
-			file.Close()
+
+	var fileBytes []byte
+	if file != nil {
+		defer file.Close()
+
+		fileBytes, err = io.ReadAll(file)
+		if err != nil {
+			http.Error(w, "Read error", http.StatusInternalServerError)
+			return
 		}
-	}()
 
-	fileBytes, err := io.ReadAll(file)
-	if err != nil {
-		http.Error(w, "Read error", 500)
-		return
+		err = s3.UploadToMinIO(fileHeader.Filename, fileBytes)
+		if err != nil {
+			http.Error(w, "Upload failed: "+err.Error(), http.StatusInternalServerError)
+			return
+		}
+		fmt.Fprintln(w, "File uploaded successfully to MinIO!")
+
+	} else {
+		log.Println("No file uploaded — skipping upload step")
 	}
 
-	err = s3.UploadToMinIO(fileHeader.Filename, fileBytes)
-	if err != nil {
-		http.Error(w, "Upload failed: "+err.Error(), 500)
-		return
-	}
-
-	fmt.Fprintln(w, "File uploaded successfully to MinIO!")
 
 	_ = db.InsertPost(Newpost)
-	_ = db.Getposts()
 
 	http.Redirect(w, r, "/createpost", http.StatusSeeOther)
 }
 
 func Homepage(w http.ResponseWriter, r *http.Request) {
-	http.ServeFile(w, r, "static/templates/site.html")
+	posts, err := db.Getposts()
+	if err != nil {
+		http.Error(w, "Unable to load posts", http.StatusInternalServerError)
+		return
+	}
+
+	tmpl, _ := template.ParseFiles("static/templates/catalog.html")
+
+	tmpl.Execute(w, posts)
+}
+
+func Archivepage(w http.ResponseWriter, r *http.Request) {
+	tmpl, _ := template.ParseFiles("static/templates/archive.html")
+	tmpl.Execute(w, nil)
 }

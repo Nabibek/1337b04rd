@@ -42,27 +42,27 @@ func InitDB() *sql.DB {
 
 func InsertPost(post repository.Post) error {
 	_, err := DB.Exec(`
-	Insert into posts (title, content, file_url,created_at) 
-		Values ($1, $2, $3, $4)`, post.Title, post.Content, post.FileURL, time.Now())
+	Insert into posts (name, title, content, image_url, created_at) 
+		Values ($1, $2, $3, $4, $5)`, post.Name, post.Title, post.Content, post.ImageURL, time.Now())
 	return err
 }
 
-func Getposts() error {
-	rows, err := DB.Query("SELECT id, title, content, file_url, created_at FROM posts")
+func Getposts() ([]repository.Post, error) {
+	rows, err := DB.Query("SELECT id, name, title, content, image_url, created_at FROM posts")
 	if err != nil {
 		log.Fatal(err)
 	}
 	defer rows.Close()
 
-	for rows.Next() {
-		var id, title, content, fileURL string
-		var createdAt time.Time
+	var Posts[] repository.Post
+	var Post repository.Post
 
-		err := rows.Scan(&id, &title, &content, &fileURL, &createdAt)
+	for rows.Next() {
+		err := rows.Scan(&Post.ID, &Post.Name, &Post.Title, &Post.Content, &Post.ImageURL, &Post.CreatedAt)
 		if err != nil {
 			log.Fatal(err)
 		}
-		fmt.Println(id, title, content, fileURL, createdAt)
+		Posts = append(Posts, Post)
 	}
-	return err
+	return Posts, err
 }

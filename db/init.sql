@@ -8,7 +8,7 @@ CREATE TABLE posts (
     name TEXT,
     title TEXT,
     content TEXT,
-    file_url TEXT,
+    image_url TEXT,
     user_session_id TEXT,
     user_name TEXT,
     user_avatar_url TEXT,

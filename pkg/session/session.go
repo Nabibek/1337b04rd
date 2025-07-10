@@ -15,7 +15,7 @@ type Session struct {
 }
 
 var (
-	sessions = make(map[string]string)
+	sessions = make(map[string]int)
 	mu       sync.Mutex
 )
 
@@ -25,10 +25,10 @@ func generateSessionID() string {
 	return hex.EncodeToString(bytes)
 }
 
-func SetSession(w http.ResponseWriter, username string) {
+func SetSession(w http.ResponseWriter, id int) {
 	sessionID := generateSessionID()
 	mu.Lock()
-	sessions[sessionID] = username
+	sessions[sessionID] = id
 	mu.Unlock()
 
 	http.SetCookie(w, &http.Cookie{
@@ -40,10 +40,10 @@ func SetSession(w http.ResponseWriter, username string) {
 	})
 }
 
-func GetSession(r *http.Request) (string, bool) {
+func GetSession(r *http.Request) (int, bool) {
 	cookie, err := r.Cookie("session_id")
 	if err != nil {
-		return "", false
+		return 0, false
 	}
 	mu.Lock()
 	defer mu.Unlock()

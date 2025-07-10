@@ -56,5 +56,6 @@ func GetRandomCharacter(n int) Character {
 			}
 		}
 	}
+	log.Printf("Character with ID %d not found on page %d", id, page)
 	return Character{}
 }

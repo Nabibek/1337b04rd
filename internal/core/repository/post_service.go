@@ -9,10 +9,9 @@ type Post struct {
 	Name      string
 	Title     string    `json:"title"`
 	Content   string    `json:"content"`
-	FileURL   string    `json:"file_url"`
-	CreatedAt time.Time `json:"created_at"`
-	UserID    string
+	ImageURL   string    `json:"file_url"`
 	CommentsID  []string 
+	CreatedAt time.Time `json:"created_at"`
 	IsArchived bool
 }
 
