@@ -11,6 +11,7 @@ import (
 	"log"
 	"net/http"
 	"text/template"
+	"time"
 )
 
 func Handler(w http.ResponseWriter, r *http.Request) {
@@ -34,7 +35,6 @@ func CreatePost(w http.ResponseWriter, r *http.Request) {
 	id, ok := session.GetSession(r)
 
 	var character rickmorty.Character
-
 
 	if ok {
 		character = rickmorty.GetRandomCharacter(id)
@@ -75,7 +75,6 @@ func CreatePost(w http.ResponseWriter, r *http.Request) {
 		log.Println("No file uploaded — skipping upload step")
 	}
 
-
 	_ = db.InsertPost(Newpost)
 
 	http.Redirect(w, r, "/createpost", http.StatusSeeOther)
@@ -96,4 +95,40 @@ func Homepage(w http.ResponseWriter, r *http.Request) {
 func Archivepage(w http.ResponseWriter, r *http.Request) {
 	tmpl, _ := template.ParseFiles("static/templates/archive.html")
 	tmpl.Execute(w, nil)
+}
+
+func AddComment(w http.ResponseWriter, r *http.Request) {
+	err := r.ParseMultipartForm(10 << 20)
+	if err != nil {
+		http.Error(w, "Unable to parse form", http.StatusBadRequest)
+		return
+	}
+
+	n, ok := session.GetSession(r)
+	var character rickmorty.Character
+
+	if ok {
+		character = rickmorty.GetRandomCharacter(n)
+	} else {
+		character = rickmorty.GetRandomCharacter(0)
+		session.SetSession(w, character.ID)
+		n = character.ID
+	}
+
+	comment := repository.Comment{
+		PostID: r.FormValue("postid"),
+		CharacterID: n,
+		Name: r.FormValue("name"),
+		Content: r.FormValue("content"),
+		CreatedAt: time.Now(),
+	}
+
+	// Save comment to DB
+	err = db.AddComment(comment)
+	if err != nil {
+		http.Error(w, "Failed to save comment", http.StatusInternalServerError)
+		return
+	}
+
+	http.Redirect(w, r, "/", http.StatusSeeOther) // or redirect to /post/:id
 }
