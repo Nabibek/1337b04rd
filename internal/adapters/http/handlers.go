@@ -15,8 +15,18 @@ import (
 )
 
 func Handler(w http.ResponseWriter, r *http.Request) {
-	tmpl, _ := template.ParseFiles("static/templates/create-post.html")
-	tmpl.Execute(w, nil)
+	tmpl, err := template.ParseFiles(
+        "static/templates/base.html",
+        "static/templates/create-post.html",
+    )
+	if err != nil {
+        http.Error(w, err.Error(), http.StatusInternalServerError)
+        return
+    }
+    err = tmpl.ExecuteTemplate(w, "base.html", nil)
+    if err != nil {
+        http.Error(w, err.Error(), http.StatusInternalServerError)
+    }
 }
 
 func CreatePost(w http.ResponseWriter, r *http.Request) {
@@ -41,8 +51,10 @@ func CreatePost(w http.ResponseWriter, r *http.Request) {
 	} else {
 		character = rickmorty.GetRandomCharacter(0)
 		session.SetSession(w, character.ID)
+		db.InsertCharacter(character)
 	}
-	Newpost.ImageURL = character.Image
+
+	Newpost.CharacterID = character.ID
 
 	if Newpost.Name == "" {
 		Newpost.Name = character.Name
@@ -64,13 +76,14 @@ func CreatePost(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 
-		err = s3.UploadToMinIO(fileHeader.Filename, fileBytes)
+		url, err := s3.UploadToMinIO(fileHeader.Filename, fileBytes)
 		if err != nil {
 			http.Error(w, "Upload failed: "+err.Error(), http.StatusInternalServerError)
 			return
 		}
 		fmt.Fprintln(w, "File uploaded successfully to MinIO!")
 
+		Newpost.ImageURL = url
 	} else {
 		log.Println("No file uploaded — skipping upload step")
 	}
@@ -81,20 +94,50 @@ func CreatePost(w http.ResponseWriter, r *http.Request) {
 }
 
 func Homepage(w http.ResponseWriter, r *http.Request) {
-	posts, err := db.Getposts()
-	if err != nil {
-		http.Error(w, "Unable to load posts", http.StatusInternalServerError)
-		return
-	}
+    posts, err := db.Getposts()
+    if err != nil {
+        log.Printf("Error getting posts: %v", err)
+        http.Error(w, "Unable to load posts", http.StatusInternalServerError)
+        return
+    }
 
-	tmpl, _ := template.ParseFiles("static/templates/catalog.html")
+    // Debug logging
+    log.Printf("Loaded %d posts", len(posts))
+    for i, post := range posts {
+        log.Printf("Post %d: %+v", i, post)
+    }
 
-	tmpl.Execute(w, posts)
+	tmpl, err := template.ParseFiles(
+        "static/templates/base.html",
+        "static/templates/catalog.html",
+    )
+    
+    if err != nil {
+        log.Printf("Error parsing template: %v", err)
+        http.Error(w, "Error loading page", http.StatusInternalServerError)
+        return
+    }
+
+    err = tmpl.ExecuteTemplate(w, "base.html", posts)
+    if err != nil {
+        log.Printf("Error executing template: %v", err)
+        http.Error(w, "Error rendering page", http.StatusInternalServerError)
+    }
 }
 
 func Archivepage(w http.ResponseWriter, r *http.Request) {
-	tmpl, _ := template.ParseFiles("static/templates/archive.html")
-	tmpl.Execute(w, nil)
+    tmpl, err := template.ParseFiles(
+        "static/templates/base.html",
+        "static/templates/archive.html",
+    )
+    if err != nil {
+        http.Error(w, err.Error(), http.StatusInternalServerError)
+        return
+    }
+    err = tmpl.ExecuteTemplate(w, "base.html", nil)
+    if err != nil {
+        http.Error(w, err.Error(), http.StatusInternalServerError)
+    }
 }
 
 func AddComment(w http.ResponseWriter, r *http.Request) {
@@ -113,6 +156,7 @@ func AddComment(w http.ResponseWriter, r *http.Request) {
 		character = rickmorty.GetRandomCharacter(0)
 		session.SetSession(w, character.ID)
 		n = character.ID
+		db.InsertCharacter(character)
 	}
 
 	comment := repository.Comment{
@@ -121,6 +165,37 @@ func AddComment(w http.ResponseWriter, r *http.Request) {
 		Name: r.FormValue("name"),
 		Content: r.FormValue("content"),
 		CreatedAt: time.Now(),
+	}
+	if comment.Name == "" {
+        comment.Name = character.Name
+    }
+
+	file, fileHeader, err := r.FormFile("file")
+	if err != nil && err != http.ErrMissingFile {
+		http.Error(w, "Error reading uploaded file", http.StatusInternalServerError)
+		return
+	}
+
+	var fileBytes []byte
+	if file != nil {
+		defer file.Close()
+
+		fileBytes, err = io.ReadAll(file)
+		if err != nil {
+			http.Error(w, "Read error", http.StatusInternalServerError)
+			return
+		}
+
+		url, err := s3.UploadToMinIO(fileHeader.Filename, fileBytes)
+		if err != nil {
+			http.Error(w, "Upload failed: "+err.Error(), http.StatusInternalServerError)
+			return
+		}
+		fmt.Fprintln(w, "File uploaded successfully to MinIO!")
+		comment.ImageURL = url
+
+	} else {
+		log.Println("No file uploaded — skipping upload step")
 	}
 
 	// Save comment to DB
@@ -131,4 +206,40 @@ func AddComment(w http.ResponseWriter, r *http.Request) {
 	}
 
 	http.Redirect(w, r, "/", http.StatusSeeOther) // or redirect to /post/:id
+}
+ 
+func ViewPost(w http.ResponseWriter, r *http.Request) {
+    id := r.PathValue("id")
+    post, err := db.GetPostByID(id)
+    if err != nil {
+        http.Error(w, "Post not found", http.StatusNotFound)
+        return
+    }
+
+    comments, err := db.GetCommentsForPost(id)
+    if err != nil {
+        http.Error(w, "Failed to load comments", http.StatusInternalServerError)
+        return
+    }
+
+    data := struct {
+        Post     repository.Post
+        Comments []repository.Comment
+    }{
+        Post:     post,
+        Comments: comments,
+    }
+
+    tmpl, err := template.ParseFiles(
+        "static/templates/base.html",
+        "static/templates/post-detail.html",
+    )
+    if err != nil {
+        http.Error(w, err.Error(), http.StatusInternalServerError)
+        return
+    }
+    err = tmpl.ExecuteTemplate(w, "base.html", data)
+    if err != nil {
+        http.Error(w, err.Error(), http.StatusInternalServerError)
+    }
 }

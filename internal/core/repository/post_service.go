@@ -1,6 +1,7 @@
 package repository
 
 import (
+	"1337b04rd/internal/adapters/rickmorty"
 	"time"
 )
 
@@ -13,4 +14,5 @@ type Post struct {
 	ImageURL    string
 	CreatedAt   time.Time
 	IsArchived  bool
+	Character   rickmorty.Character
 }

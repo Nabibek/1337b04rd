@@ -1,153 +1,26 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <meta name="referrer" content="no-referrer-when-downgrade">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>1337b04rd</title>
-  <style>
-    body {
-      background-color: #f0f2f5;
-      margin: 0;
-      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-      color: #333;
-    }
-
-    header, footer {
-      background-color: #fff;
-      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
-      padding: 20px 0;
-      text-align: center;
-    }
-
-    header h1 {
-      margin: 5px;
-      font-size: 2rem;
-      color: #333;
-    }
-
-    nav {
-      margin-top: 10px;
-    }
-
-    nav a {
-      margin: 0 12px;
-      text-decoration: none;
-      color: #007BFF;
-      font-weight: 500;
-      transition: color 0.3s ease;
-    }
-
-    nav a:hover {
-      color: #0056b3;
-    }
-
-    main {
-      padding: 30px 5%;
-      max-width: 1200px;
-      margin: 0 auto;
-    }
-
-    .posts .list {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-      gap: 20px;
-      list-style: none;
-      padding: 0;
-      margin: 0;
-    }
-
-    .post {
-      background-color: #fff;
-      border-radius: 10px;
-      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
-      padding: 20px;
-      transition: transform 0.2s ease, box-shadow 0.2s ease;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-    }
-
-    .post:hover {
-      transform: translateY(-4px);
-      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.15);
-    }
-
-    .post img {
-      max-width: 100%;
-      height: auto;
-      border-radius: 8px;
-      margin: 15px 0;
-    }
-
-    .post h2 {
-      font-size: 1.2rem;
-      margin-bottom: 8px;
-      color: #222;
-    }
-
-    .post p {
-      margin: 4px 0;
-      text-align: center;
-    }
-
-    .post small {
-      font-size: 0.8rem;
-      color: #777;
-    }
-
-    .no-posts {
-      text-align: center;
-      margin-top: 50px;
-      font-size: 1.2rem;
-      color: #555;
-    }
-
-    @media (max-width: 600px) {
-      header h1 {
-        font-size: 1.5rem;
-      }
-
-      nav a {
-        display: inline-block;
-        margin: 5px 10px;
-      }
-
-      .post {
-        padding: 15px;
-      }
-    }
-  </style>
-</head>
-<body>
-<header>
-  <h1>1337b04rd</h1>
-  <h1>Catalog</h1>
-  <nav>
-    [<a href="/createpost">Create Post</a>] |
-    [<a href="/archive">Archive</a>]
-  </nav>
-</header>
-
-<main>
-  <section class="posts">
-    <ul class="list">
-      {{range .}}
-      <li class="post">
-        <h2>{{.Title}}</h2>
-        <p><strong>Author:</strong> {{.Name}}</p>
-        <p>{{.Content}}</p>
-        {{if .ImageURL}}
-        <img src="{{.ImageURL}}" 
-             alt="Post image">    
-        {{end}}
-        <p><small>Posted at: {{.CreatedAt}}</small></p>
-      </li>
-      {{else}}
-      <p class="no-posts">No posts found.</p>
-      {{end}}
-    </ul>
-  </section>
-</main>
-</body>
-</html>
+{{define "content"}}
+<section class="posts">
+    <h2>Recent Posts</h2>
+    
+    {{range .}}
+    <article class="post" data-post-id="{{.ID}}">
+        <div class="post-header">
+            <img src="{{.Character.Image}}" alt="{{.Character.Name}}" class="character-avatar">
+            <div>
+                <h3>{{.Title}}</h3>
+                <p class="post-meta">Posted by {{.Name}} on {{.CreatedAt.Format "Jan 2, 2006 15:04"}}</p>
+            </div>
+        </div>
+        <div class="post-content">
+            <p>{{.Content}}</p>
+            {{if .ImageURL}}
+            <img src="{{.ImageURL}}" alt="Post image" class="post-image">
+            {{end}}
+        </div>
+        <div class="post-actions">
+            <a href="/post/{{.ID}}" class="btn">View Comments</a>
+        </div>
+    </article>
+    {{end}}
+</section>
+{{end}}

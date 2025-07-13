@@ -1,11 +1,12 @@
 package db
 
 import (
+	"1337b04rd/internal/adapters/rickmorty"
+	"1337b04rd/internal/core/repository"
 	"database/sql"
 	"fmt"
 	"log"
 	"os"
-	"1337b04rd/internal/core/repository"
 	"time"
 
 	_ "github.com/lib/pq" // Blank import registers the driver
@@ -42,46 +43,72 @@ func InitDB() *sql.DB {
 
 func InsertPost(post repository.Post) error {
 	_, err := DB.Exec(`
-	Insert into posts (name, title, content, image_url, created_at) 
-		Values ($1, $2, $3, $4, $5)`, post.Name, post.Title, post.Content, post.ImageURL, time.Now())
+	Insert into posts (character_id, name, title, content, image_url, created_at) 
+		Values ($1, $2, $3, $4, $5, $6)`, post.CharacterID, post.Name, post.Title, post.Content, post.ImageURL, time.Now())
 	return err
 }
 
 func Getposts() ([]repository.Post, error) {
-	rows, err := DB.Query("SELECT id, name, title, content, image_url, created_at FROM posts")
+	rows, err := DB.Query(`
+        SELECT 
+            p.id, 
+            p.character_id, 
+            p.name, 
+            p.title, 
+            p.content, 
+            p.image_url, 
+            p.created_at,
+            c.id,
+            c.name,
+            c.image_url
+        FROM posts p
+        LEFT JOIN characters c ON p.character_id = c.id
+        ORDER BY p.created_at DESC`)
 	if err != nil {
-		log.Fatal(err)
+		return nil, err
 	}
 	defer rows.Close()
 
-	var Posts[] repository.Post
-	var Post repository.Post
-
+	var posts []repository.Post
 	for rows.Next() {
-		err := rows.Scan(&Post.ID, &Post.Name, &Post.Title, &Post.Content, &Post.ImageURL, &Post.CreatedAt)
+		var post repository.Post
+		var character rickmorty.Character
+		err := rows.Scan(
+			&post.ID,
+			&post.CharacterID,
+			&post.Name,
+			&post.Title,
+			&post.Content,
+			&post.ImageURL,
+			&post.CreatedAt,
+			&character.ID,
+			&character.Name,
+			&character.Image,
+		)
 		if err != nil {
-			log.Fatal(err)
+			return nil, err
 		}
-		Posts = append(Posts, Post)
+		post.Character = character
+		posts = append(posts, post)
 	}
-	return Posts, err
+	return posts, nil
 }
 
-func AddComment(comment repository.Comment) error{
+func AddComment(comment repository.Comment) error {
 	_, err := DB.Exec(`
-	Insert into posts (post_id, character_id, name, content, image_url, created_at) 
-		Values ($1, $2, $3, $4, $5, $6)`,comment.PostID, comment.CharacterID, comment.Name, comment.Content, comment.ImageURL, time.Now())
+	Insert into comments (post_id, character_id, name, content, image_url, created_at) 
+		Values ($1, $2, $3, $4, $5, $6)`, comment.PostID, comment.CharacterID, comment.Name, comment.Content, comment.ImageURL, time.Now())
 	return err
 }
 
 func GetComments() ([]repository.Comment, error) {
-	rows, err := DB.Query("SELECT id, post_id, character_id, name, content, image_url, created_at FROM comments")
+	rows, err := DB.Query(`SELECT id, post_id, character_id, name, content, image_url, created_at FROM comments`)
 	if err != nil {
 		log.Fatal(err)
 	}
 	defer rows.Close()
 
-	var Comments[] repository.Comment
+	var Comments []repository.Comment
 	var Comment repository.Comment
 
 	for rows.Next() {
@@ -92,4 +119,105 @@ func GetComments() ([]repository.Comment, error) {
 		Comments = append(Comments, Comment)
 	}
 	return Comments, err
+}
+
+func InsertCharacter(character rickmorty.Character) error {
+	_, err := DB.Exec(`INSERT INTO characters (id, name, image_url) VALUES ($1, $2, $3)`,
+		character.ID, character.Name, character.Image)
+	return err
+}
+
+func GetPostByID(id string) (repository.Post, error) {
+	row := DB.QueryRow(`
+		SELECT 
+			p.id, 
+			p.character_id, 
+			p.name, 
+			p.title, 
+			p.content, 
+			p.image_url, 
+			p.created_at,
+			c.id,
+			c.name,
+			c.image_url
+		FROM posts p
+		LEFT JOIN characters c ON p.character_id = c.id
+		WHERE p.id = $1
+	`, id)
+
+	var post repository.Post
+	var character rickmorty.Character
+
+	err := row.Scan(
+		&post.ID,
+		&post.CharacterID,
+		&post.Name,
+		&post.Title,
+		&post.Content,
+		&post.ImageURL,
+		&post.CreatedAt,
+		&character.ID,
+		&character.Name,
+		&character.Image,
+	)
+	if err != nil {
+		return repository.Post{}, err
+	}
+
+	post.Character = character
+	return post, nil
+}
+
+func GetCommentsForPost(postID string) ([]repository.Comment, error) {
+	rows, err := DB.Query(`
+		SELECT 
+			c.id, 
+			c.post_id, 
+			c.name, 
+			c.content, 
+			c.created_at,
+			c.character_id,
+			ch.id,
+			ch.name,
+			ch.image_url
+		FROM comments c
+		LEFT JOIN characters ch ON c.character_id = ch.id
+		WHERE c.post_id = $1
+		ORDER BY c.created_at ASC
+	`, postID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var comments []repository.Comment
+
+	for rows.Next() {
+		var comment repository.Comment
+		var character rickmorty.Character
+
+		err := rows.Scan(
+			&comment.ID,
+			&comment.PostID,
+			&comment.Name,
+			&comment.Content,
+			&comment.CreatedAt,
+			&comment.CharacterID,
+			&character.ID,
+			&character.Name,
+			&character.Image,
+		)
+		if err != nil {
+			return nil, err
+		}
+
+		comment.Character = character
+		comments = append(comments, comment)
+	}
+
+	if err = rows.Err(); err != nil {
+		return nil, err
+	}
+
+	return comments, nil
 }

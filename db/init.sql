@@ -4,6 +4,12 @@ DROP TABLE IF EXISTS comments;
 
 CREATE EXTENSION IF NOT EXISTS "pgcrypto";
 
+CREATE TABLE characters (
+    id INTEGER PRIMARY KEY,
+    name TEXT NOT NULL,
+    image_url TEXT NOT NULL
+);
+
 CREATE TABLE posts (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     character_id INTEGER REFERENCES characters(id),
@@ -22,13 +28,7 @@ CREATE TABLE comments (
     name TEXT,
     content TEXT NOT NULL,
     image_url TEXT,
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-);
-
-CREATE TABLE characters (
-    id INTEGER PRIMARY KEY,
-    name TEXT NOT NULL,
-    image_url TEXT,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
 CREATE INDEX idx_posts_created_at ON posts(created_at);

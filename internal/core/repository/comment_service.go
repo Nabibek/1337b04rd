@@ -1,6 +1,9 @@
 package repository
 
-import "time"
+import (
+	"1337b04rd/internal/adapters/rickmorty"
+	"time"
+)
 
 type Comment struct {
 	ID          string
@@ -10,4 +13,5 @@ type Comment struct {
 	Content     string
 	ImageURL    string
 	CreatedAt   time.Time
+	Character   rickmorty.Character
 }

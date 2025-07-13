@@ -99,7 +99,7 @@ func createBucket(endpoint, accessKey, secretKey, bucketName, region string) {
 	}
 }
 
-func UploadToMinIO(filename string, fileBytes []byte) error {
+func UploadToMinIO(filename string, fileBytes []byte) (string, error) {
     method := "PUT"
 
     t := time.Now().UTC()
@@ -130,14 +130,14 @@ func UploadToMinIO(filename string, fileBytes []byte) error {
 
     resp, err := http.DefaultClient.Do(req)
     if err != nil {
-        return err
+        return "", err
     }
     defer resp.Body.Close()
 
     if resp.StatusCode != 200 {
         body, _ := io.ReadAll(resp.Body)
-        return fmt.Errorf("MinIO upload failed: %s\n%s", resp.Status, string(body))
+        return "", fmt.Errorf("MinIO upload failed: %s\n%s", resp.Status, string(body))
     }
 
-    return nil
+    return url,nil
 }
