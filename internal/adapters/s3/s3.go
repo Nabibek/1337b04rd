@@ -7,20 +7,22 @@ import (
 	"encoding/hex"
 	"fmt"
 	"io"
+	"log"
 	"net/http"
 	"os"
+	"os/exec"
+	"strings"
 	"time"
-	"log"
 )
 
 var (
-	endpoint string
+	endpoint  string
 	accessKey string
 	secretKey string
-	bucket string 
+	bucket    string
 	objectKey string
-	region string
-	filePath string
+	region    string
+	filePath  string
 )
 
 func InitMinio() {
@@ -29,12 +31,14 @@ func InitMinio() {
 	secretKey = os.Getenv("MINIO_SECRETKEY")
 	bucket = os.Getenv("MINIO_BUCKET")
 	region = os.Getenv("MINIO_REGION")
- 
+
 	// Create bucket if not exists
 	createBucket(endpoint, accessKey, secretKey, bucket, region)
-
-	// Upload file
-
+	err := ConfigureMinIOWithMc()
+	if err != nil {
+		log.Fatal(err)
+	}
+	fmt.Println("✅ MinIO ready and bucket is public.")
 	fmt.Println("✅ Registration to MinIO complete.")
 }
 
@@ -100,44 +104,83 @@ func createBucket(endpoint, accessKey, secretKey, bucketName, region string) {
 }
 
 func UploadToMinIO(filename string, fileBytes []byte) (string, error) {
-    method := "PUT"
+	method := "PUT"
 
-    t := time.Now().UTC()
-    amzDate := t.Format("20060102T150405Z")
-    shortDate := t.Format("20060102")
-    payloadHash := hexSHA256(fileBytes)
-    canonicalURI := "/" + bucket + "/" + filename
+	t := time.Now().UTC()
+	amzDate := t.Format("20060102T150405Z")
+	shortDate := t.Format("20060102")
+	payloadHash := hexSHA256(fileBytes)
+	canonicalURI := "/" + bucket + "/" + filename
 
-    canonicalHeaders := fmt.Sprintf("host:%s\nx-amz-content-sha256:%s\nx-amz-date:%s\n", endpoint, payloadHash, amzDate)
-    signedHeaders := "host;x-amz-content-sha256;x-amz-date"
-    canonicalRequest := fmt.Sprintf("%s\n%s\n\n%s\n%s\n%s", method, canonicalURI, canonicalHeaders, signedHeaders, payloadHash)
+	canonicalHeaders := fmt.Sprintf("host:%s\nx-amz-content-sha256:%s\nx-amz-date:%s\n", endpoint, payloadHash, amzDate)
+	signedHeaders := "host;x-amz-content-sha256;x-amz-date"
+	canonicalRequest := fmt.Sprintf("%s\n%s\n\n%s\n%s\n%s", method, canonicalURI, canonicalHeaders, signedHeaders, payloadHash)
 
-    credentialScope := fmt.Sprintf("%s/%s/s3/aws4_request", shortDate, region)
-    stringToSign := fmt.Sprintf("AWS4-HMAC-SHA256\n%s\n%s\n%s", amzDate, credentialScope, hexSHA256([]byte(canonicalRequest)))
+	credentialScope := fmt.Sprintf("%s/%s/s3/aws4_request", shortDate, region)
+	stringToSign := fmt.Sprintf("AWS4-HMAC-SHA256\n%s\n%s\n%s", amzDate, credentialScope, hexSHA256([]byte(canonicalRequest)))
 
-    signingKey := getSignatureKey(secretKey, shortDate, region, "s3")
-    signature := hex.EncodeToString(hmacSHA256(signingKey, stringToSign))
+	signingKey := getSignatureKey(secretKey, shortDate, region, "s3")
+	signature := hex.EncodeToString(hmacSHA256(signingKey, stringToSign))
 
-    authHeader := fmt.Sprintf("AWS4-HMAC-SHA256 Credential=%s/%s, SignedHeaders=%s, Signature=%s",
-        accessKey, credentialScope, signedHeaders, signature)
+	authHeader := fmt.Sprintf("AWS4-HMAC-SHA256 Credential=%s/%s, SignedHeaders=%s, Signature=%s",
+		accessKey, credentialScope, signedHeaders, signature)
 
-    url := fmt.Sprintf("http://%s/%s/%s", endpoint, bucket, filename)
-    req, _ := http.NewRequest(method, url, bytes.NewReader(fileBytes))
-    req.Header.Set("x-amz-content-sha256", payloadHash)
-    req.Header.Set("x-amz-date", amzDate)
-    req.Header.Set("Authorization", authHeader)
-    req.Header.Set("Content-Type", "application/octet-stream")
+	url := fmt.Sprintf("http://%s/%s/%s", endpoint, bucket, filename)
+	req, _ := http.NewRequest(method, url, bytes.NewReader(fileBytes))
+	req.Header.Set("x-amz-content-sha256", payloadHash)
+	req.Header.Set("x-amz-date", amzDate)
+	req.Header.Set("Authorization", authHeader)
+	req.Header.Set("Content-Type", "application/octet-stream")
 
-    resp, err := http.DefaultClient.Do(req)
-    if err != nil {
-        return "", err
-    }
-    defer resp.Body.Close()
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		return "", err
+	}
+	defer resp.Body.Close()
 
-    if resp.StatusCode != 200 {
-        body, _ := io.ReadAll(resp.Body)
-        return "", fmt.Errorf("MinIO upload failed: %s\n%s", resp.Status, string(body))
-    }
+	if resp.StatusCode != 200 {
+		body, _ := io.ReadAll(resp.Body)
+		return "", fmt.Errorf("MinIO upload failed: %s\n%s", resp.Status, string(body))
+	}
+	
 
-    return url,nil
+	return strings.Replace(url, "minio", "localhost", 1), nil
+}
+
+func runMcCommand(name string, args ...string) error {
+	cmd := exec.Command(name, args...)
+	output, err := cmd.CombinedOutput()
+	if err != nil {
+		return fmt.Errorf("command failed: %s\n%s", err, string(output))
+	}
+	return nil
+}
+
+func ConfigureMinIOWithMc() error {
+	endpoint := "http://minio:9000"
+	accessKey := os.Getenv("MINIO_ACCESSKEY")
+	secretKey := os.Getenv("MINIO_SECRETKEY")
+	bucket := os.Getenv("MINIO_BUCKET")
+	host := "local"
+
+	// 1. Удалим старый alias
+	_ = runMcCommand("mc", "alias", "remove", host)
+
+	// 2. Добавим alias (host)
+	err := runMcCommand("mc", "alias", "set", host, endpoint, accessKey, secretKey)
+	if err != nil {
+		return fmt.Errorf("failed to set alias: %v", err)
+	}
+
+	// 3. Создаём бакет (может уже существовать)
+	_ = runMcCommand("mc", "mb", fmt.Sprintf("%s/%s", host, bucket))
+
+	// 4. Делаем бакет публичным
+	err = runMcCommand("mc", "anonymous", "set", "download", fmt.Sprintf("%s/%s", host, bucket))
+	if err != nil {
+		return fmt.Errorf("failed to set public policy: %v", err)
+	}
+
+	fmt.Println("✅ MinIO bucket configured via mc (modern syntax).")
+	return nil
 }

@@ -10,7 +10,7 @@ import (
 	"io"
 	"log"
 	"net/http"
-	"text/template"
+	"html/template"
 	"time"
 )
 
@@ -66,31 +66,35 @@ func CreatePost(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	var fileBytes []byte
-	if file != nil {
-		defer file.Close()
+    if file != nil {
+        defer file.Close()
 
-		fileBytes, err = io.ReadAll(file)
-		if err != nil {
-			http.Error(w, "Read error", http.StatusInternalServerError)
-			return
-		}
+        fileBytes, err := io.ReadAll(file)
+        if err != nil {
+            http.Error(w, "Read error", http.StatusInternalServerError)
+            return
+        }
 
-		url, err := s3.UploadToMinIO(fileHeader.Filename, fileBytes)
-		if err != nil {
-			http.Error(w, "Upload failed: "+err.Error(), http.StatusInternalServerError)
-			return
-		}
-		fmt.Fprintln(w, "File uploaded successfully to MinIO!")
+        // Upload to MinIO and get accessible URL
+        url, err := s3.UploadToMinIO(fileHeader.Filename, fileBytes)
+        if err != nil {
+            http.Error(w, "Upload failed: "+err.Error(), http.StatusInternalServerError)
+            return
+        }
 
-		Newpost.ImageURL = url
-	} else {
-		log.Println("No file uploaded — skipping upload step")
-	}
+        // Ensure URL is accessible - you might need to modify this based on your MinIO setup
+        Newpost.ImageURL = url
+        log.Printf("Uploaded image to: %s", url)
+    }
 
-	_ = db.InsertPost(Newpost)
 
-	http.Redirect(w, r, "/createpost", http.StatusSeeOther)
+	err = db.InsertPost(Newpost)
+    if err != nil {
+        http.Error(w, "Failed to save post", http.StatusInternalServerError)
+        return
+    }
+
+	http.Redirect(w, r, "/", http.StatusSeeOther)
 }
 
 func Homepage(w http.ResponseWriter, r *http.Request) {
