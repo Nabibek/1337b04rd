@@ -307,3 +307,8 @@ input[type="file"] {
     border-radius: 4px;
     background: var(--white);
 }
+
+.post-timer {
+    font-size: 0.9em;
+    color: #666;
+}

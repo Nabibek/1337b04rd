@@ -3,13 +3,14 @@
     <h2>Recent Posts</h2>
     
     {{range .}}
-    <article class="post" data-post-id="{{.ID}}">
+    <article class="post" data-created-at="{{.CreatedAt.Unix}}" data-post-id="{{.ID}}">
         <div class="post-header">
             <img src="{{.Character.Image}}" alt="{{.Character.Name}}" class="character-avatar">
             <div>
                 <h3>{{.Title}}</h3>
                 <p class="post-meta">Posted by {{.Name}} on {{.CreatedAt.Format "Jan 2, 2006 15:04"}}</p>
             </div>
+            <span class="post-timer" data-created-at="{{.CreatedAt.Unix}}">Time left for post: 15:00</span>
         </div>
         <div class="post-content">
             <p>{{.Content}}</p>
@@ -23,4 +24,48 @@
     </article>
     {{end}}
 </section>
+{{end}}
+
+
+{{define "scripts"}}
+<script>
+function startPostTimers() {
+    const posts = document.querySelectorAll('.post');
+
+    posts.forEach(post => {
+        const createdAt = parseInt(post.dataset.createdAt, 10);
+        const timerSpan = post.querySelector('.post-timer');
+
+        if (!timerSpan) return;
+
+        function update() {
+            const now = Math.floor(Date.now() / 1000);
+            const elapsed = now - createdAt;
+            const remaining = 900 - elapsed; // 15 minutes = 900 seconds
+
+            if (remaining <= 0) {
+                post.style.transition = 'opacity 0.5s';
+                post.style.opacity = '0';
+                setTimeout(() => post.remove(), 500);
+                return;
+            }
+
+            const minutes = Math.floor(remaining / 60);
+            const seconds = remaining % 60;
+            timerSpan.textContent = `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+
+            // Color change during last minute
+            if (remaining <= 60) {
+                timerSpan.style.color = 'red';
+                timerSpan.style.fontWeight = 'bold';
+            }
+        }
+
+        update(); // Initial run
+        setInterval(update, 1000); // Update every second
+    });
+}
+
+document.addEventListener('DOMContentLoaded', startPostTimers);
+</script>
 {{end}}

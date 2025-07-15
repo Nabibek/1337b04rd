@@ -98,17 +98,11 @@ func CreatePost(w http.ResponseWriter, r *http.Request) {
 }
 
 func Homepage(w http.ResponseWriter, r *http.Request) {
-    posts, err := db.Getposts()
+    posts, err := db.GetRecentPosts()
     if err != nil {
         log.Printf("Error getting posts: %v", err)
         http.Error(w, "Unable to load posts", http.StatusInternalServerError)
         return
-    }
-
-    // Debug logging
-    log.Printf("Loaded %d posts", len(posts))
-    for i, post := range posts {
-        log.Printf("Post %d: %+v", i, post)
     }
 
 	tmpl, err := template.ParseFiles(

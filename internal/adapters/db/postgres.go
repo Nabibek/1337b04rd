@@ -48,7 +48,8 @@ func InsertPost(post repository.Post) error {
 	return err
 }
 
-func Getposts() ([]repository.Post, error) {
+func GetRecentPosts() ([]repository.Post, error) {
+	now := time.Now()
 	rows, err := DB.Query(`
         SELECT 
             p.id, 
@@ -63,7 +64,8 @@ func Getposts() ([]repository.Post, error) {
             c.image_url
         FROM posts p
         LEFT JOIN characters c ON p.character_id = c.id
-        ORDER BY p.created_at DESC`)
+		WHERE created_at > $1
+        ORDER BY p.created_at DESC`, now.Add(-15*time.Minute))
 	if err != nil {
 		return nil, err
 	}
