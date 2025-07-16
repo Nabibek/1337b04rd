@@ -31,6 +31,12 @@ CREATE TABLE comments (
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
+CREATE TABLE sessions (
+    id TEXT NOT NULL,
+    character_id int NOT NULL,
+    expires_at TIMESTAMP WITHOUT TIME ZONE
+);
+
 CREATE INDEX idx_posts_created_at ON posts(created_at);
 CREATE INDEX idx_posts_is_archived ON posts(is_archived);
 CREATE INDEX idx_comments_post_id ON comments(post_id);

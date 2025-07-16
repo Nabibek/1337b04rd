@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"io"
 	"log"
+	"net"
 	"net/http"
 	"os"
 	"os/exec"
@@ -31,7 +32,10 @@ func InitMinio() {
 	secretKey = os.Getenv("MINIO_SECRETKEY")
 	bucket = os.Getenv("MINIO_BUCKET")
 	region = os.Getenv("MINIO_REGION")
-
+	
+	if err := waitForMinIO(endpoint); err != nil {
+        log.Fatalf("Failed to connect to MinIO: %v", err)
+    }
 	// Create bucket if not exists
 	createBucket(endpoint, accessKey, secretKey, bucket, region)
 	err := ConfigureMinIOWithMc()
@@ -142,7 +146,6 @@ func UploadToMinIO(filename string, fileBytes []byte) (string, error) {
 		body, _ := io.ReadAll(resp.Body)
 		return "", fmt.Errorf("MinIO upload failed: %s\n%s", resp.Status, string(body))
 	}
-	
 
 	return strings.Replace(url, "minio", "localhost", 1), nil
 }
@@ -183,4 +186,17 @@ func ConfigureMinIOWithMc() error {
 
 	fmt.Println("✅ MinIO bucket configured via mc (modern syntax).")
 	return nil
+}
+
+func waitForMinIO(endpoint string) error {
+	for i := 0; i < 10; i++ {
+		conn, err := net.DialTimeout("tcp", endpoint, 2*time.Second)
+		if err == nil {
+			conn.Close()
+			return nil
+		}
+		log.Printf("MinIO not ready, retrying in 2s... (%d/10)", i+1)
+		time.Sleep(2 * time.Second)
+	}
+	return fmt.Errorf("MinIO not reachable after retries")
 }

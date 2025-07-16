@@ -1,23 +1,14 @@
 package session
 
 import (
+	"1337b04rd/internal/adapters/db"
+	"1337b04rd/internal/core/repository"
 	"crypto/rand"
 	"encoding/hex"
 	"net/http"
-	"sync"
 	"time"
 )
 
-type Session struct {
-	ID          string
-	CharacterID string
-	ExpiresAt   time.Time
-}
-
-var (
-	sessions = make(map[string]int)
-	mu       sync.Mutex
-)
 
 func generateSessionID() string {
 	bytes := make([]byte, 16)
@@ -26,18 +17,18 @@ func generateSessionID() string {
 }
 
 func SetSession(w http.ResponseWriter, id int) {
-	sessionID := generateSessionID()
-	mu.Lock()
-	sessions[sessionID] = id
-	mu.Unlock()
-
+	var session repository.Session
+	session.ID = generateSessionID()
+	session.CharacterID = id
+	session.ExpiresAt = time.Now().Add(7 * 24 * time.Hour)
 	http.SetCookie(w, &http.Cookie{
 		Name:     "session_id",
-		Value:    sessionID,
+		Value:    session.ID,
 		Path:     "/",
-		Expires: time.Now().Add(7 * 24 * time.Hour),
+		Expires: session.ExpiresAt,
 		HttpOnly: true,
 	})
+	db.InsertSession(session)
 }
 
 func GetSession(r *http.Request) (int, bool) {
@@ -45,8 +36,6 @@ func GetSession(r *http.Request) (int, bool) {
 	if err != nil {
 		return 0, false
 	}
-	mu.Lock()
-	defer mu.Unlock()
-	username, ok := sessions[cookie.Value]
-	return username, ok
+	session, ok := db.GetSession(cookie.Value)
+	return session.CharacterID, ok
 }

@@ -9,7 +9,7 @@ import (
 	"os"
 	"time"
 
-	_ "github.com/lib/pq" // Blank import registers the driver
+	_ "github.com/lib/pq"
 )
 
 var DB *sql.DB
@@ -224,4 +224,29 @@ func GetCommentsForPost(postID string) ([]repository.Comment, error) {
 	}
 
 	return comments, nil
+}
+
+func InsertSession(session repository.Session) {
+	_, err := DB.Exec(`
+		INSERT INTO sessions (id, character_id, expires_at) 
+		VALUES ($1, $2, $3)
+		`, session.ID, session.CharacterID, session.ExpiresAt)
+	if err != nil {
+		log.Printf("Failed to save session: %v", err)
+		return
+	}
+}
+
+func GetSession(sessionID string) (repository.Session, bool) {
+	var session repository.Session
+	session.ID = sessionID
+	err := DB.QueryRow(`
+		SELECT character_id, expires_at 
+		FROM sessions 
+		WHERE id = $1
+	`, sessionID).Scan(&session.CharacterID, &session.ExpiresAt)
+	if err != nil {
+		return session, false
+	}
+	return session, true
 }
