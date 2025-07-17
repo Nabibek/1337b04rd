@@ -12,6 +12,7 @@ func NewRouter() http.Handler {
 	mux.HandleFunc("/", Homepage)
 	mux.HandleFunc("GET /createpost", Handler)
 	mux.HandleFunc("GET /archive", Archivepage)
+	mux.HandleFunc("GET /archive/{id}", ArchivePost)
 	mux.HandleFunc("POST /createpost", CreatePost)
 	mux.HandleFunc("GET /post/{id}", ViewPost) // Add this new handler
 	mux.HandleFunc("POST /comment", AddComment)

@@ -6,7 +6,6 @@ import (
 	"1337b04rd/internal/adapters/s3"
 	"1337b04rd/internal/core/repository"
 	"1337b04rd/pkg/session"
-	"fmt"
 	"io"
 	"log"
 	"net/http"
@@ -50,8 +49,8 @@ func CreatePost(w http.ResponseWriter, r *http.Request) {
 		character = rickmorty.GetRandomCharacter(id)
 	} else {
 		character = rickmorty.GetRandomCharacter(0)
-		session.SetSession(w, character.ID)
 		db.InsertCharacter(character)
+		session.SetSession(w, character.ID)
 	}
 
 	Newpost.CharacterID = character.ID
@@ -98,7 +97,7 @@ func CreatePost(w http.ResponseWriter, r *http.Request) {
 }
 
 func Homepage(w http.ResponseWriter, r *http.Request) {
-    posts, err := db.GetRecentPosts()
+    posts, err := db.GetRecentPosts(15)
     if err != nil {
         log.Printf("Error getting posts: %v", err)
         http.Error(w, "Unable to load posts", http.StatusInternalServerError)
@@ -124,6 +123,19 @@ func Homepage(w http.ResponseWriter, r *http.Request) {
 }
 
 func Archivepage(w http.ResponseWriter, r *http.Request) {
+	err := db.ArchivePosts(15)
+	if err!= nil{
+		log.Fatal(err)
+		return
+	}
+
+	posts, err := db.GetArchivedPosts()
+    if err != nil {
+        log.Printf("Error getting posts: %v", err)
+        http.Error(w, "Unable to load posts", http.StatusInternalServerError)
+        return
+    }
+
     tmpl, err := template.ParseFiles(
         "static/templates/base.html",
         "static/templates/archive.html",
@@ -132,7 +144,41 @@ func Archivepage(w http.ResponseWriter, r *http.Request) {
         http.Error(w, err.Error(), http.StatusInternalServerError)
         return
     }
-    err = tmpl.ExecuteTemplate(w, "base.html", nil)
+    err = tmpl.ExecuteTemplate(w, "base.html", posts)
+    if err != nil {
+        http.Error(w, err.Error(), http.StatusInternalServerError)
+    }
+}
+
+func ArchivePost(w http.ResponseWriter, r *http.Request) {
+    id := r.PathValue("id")
+	archivedPost, err := db.GetArchivedPostByID(id)
+	if err != nil {
+        log.Printf("Error getting arhived posts: %v", err)
+        http.Error(w, "Unable to load archived posts", http.StatusInternalServerError)
+        return
+	}
+	comments, err := db.GetCommentsForPost(id)
+    data := struct {
+        Post     repository.Post
+        Comments []repository.Comment
+    }{
+        Post:     archivedPost,
+        Comments: comments,
+    }
+
+	tmpl, err := template.ParseFiles(
+        "static/templates/base.html",
+        "static/templates/archive-post.html",
+    )
+
+	if err != nil {
+        http.Error(w, err.Error(), http.StatusInternalServerError)
+        return
+    }
+
+    err = tmpl.ExecuteTemplate(w, "base.html", data)
+	
     if err != nil {
         http.Error(w, err.Error(), http.StatusInternalServerError)
     }
@@ -152,9 +198,9 @@ func AddComment(w http.ResponseWriter, r *http.Request) {
 		character = rickmorty.GetRandomCharacter(n)
 	} else {
 		character = rickmorty.GetRandomCharacter(0)
+		db.InsertCharacter(character)
 		session.SetSession(w, character.ID)
 		n = character.ID
-		db.InsertCharacter(character)
 	}
 
 	comment := repository.Comment{
@@ -189,9 +235,8 @@ func AddComment(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, "Upload failed: "+err.Error(), http.StatusInternalServerError)
 			return
 		}
-		fmt.Fprintln(w, "File uploaded successfully to MinIO!")
+		
 		comment.ImageURL = url
-
 	} else {
 		log.Println("No file uploaded — skipping upload step")
 	}
@@ -202,10 +247,10 @@ func AddComment(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Failed to save comment", http.StatusInternalServerError)
 		return
 	}
+	http.Redirect(w, r, "/post/" + comment.PostID, http.StatusSeeOther) // or redirect to /post/:id
 
-	http.Redirect(w, r, "/", http.StatusSeeOther) // or redirect to /post/:id
 }
- 
+
 func ViewPost(w http.ResponseWriter, r *http.Request) {
     id := r.PathValue("id")
     post, err := db.GetPostByID(id)

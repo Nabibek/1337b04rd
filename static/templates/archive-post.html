@@ -1,0 +1,52 @@
+{{define "content"}}
+<article class="post-detail archive">
+    <div class="post-header">
+        <img src="{{.Post.Character.Image}}" alt="{{.Post.Character.Name}}" class="character-avatar">
+        <div>
+            <h2>{{.Post.Title}}</h2>
+            <p class="post-meta">Posted by {{.Post.Name}} on {{.Post.CreatedAt.Format "Jan 2, 2006 15:04"}}</p>
+        </div>
+    </div>
+
+    <div class="post-content">
+        <p>{{.Post.Content}}</p>
+        {{if .Post.ImageURL}}
+        <div class="post-image-container">
+            <img src="{{.Post.ImageURL}}" alt="Post image" class="post-image">
+        </div>
+        {{end}}
+    </div>
+
+    <section class="comments">
+        <h3>Comments</h3>
+        
+        {{if .Comments}}
+            {{range .Comments}}
+            <div class="comment">
+                <div class="comment-header">
+                    <img src="{{.Character.Image}}" alt="{{.Character.Name}}" class="character-avatar">
+                    <div>
+                        <p class="comment-meta">{{.Name}} on {{.CreatedAt.Format "Jan 2, 2006 15:04"}}</p>
+                    </div>
+                </div>
+                <div class="comment-content">
+                    <p>{{.Content}}</p>
+                    {{if .ImageURL}}
+                    <div class="comment-image-container">
+                        <img src="{{.ImageURL}}" alt="Comment image" class="comment-image">
+                    </div>
+                    {{end}}
+                </div>
+            </div>
+            {{end}}
+        {{else}}
+            <p>No comments yet.</p>
+        {{end}}
+    </section>
+
+    <section class="comments">
+        <p>Commenting is disabled on archived posts.</p>
+    </section>
+
+</article>
+{{end}}

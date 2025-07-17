@@ -48,7 +48,7 @@ func InsertPost(post repository.Post) error {
 	return err
 }
 
-func GetRecentPosts() ([]repository.Post, error) {
+func GetRecentPosts(expireInMinutes time.Duration) ([]repository.Post, error) {
 	now := time.Now()
 	rows, err := DB.Query(`
         SELECT 
@@ -65,7 +65,7 @@ func GetRecentPosts() ([]repository.Post, error) {
         FROM posts p
         LEFT JOIN characters c ON p.character_id = c.id
 		WHERE created_at > $1
-        ORDER BY p.created_at DESC`, now.Add(-15*time.Minute))
+        ORDER BY p.created_at DESC`, now.Add(-expireInMinutes*time.Minute))
 	if err != nil {
 		return nil, err
 	}
@@ -94,6 +94,111 @@ func GetRecentPosts() ([]repository.Post, error) {
 		posts = append(posts, post)
 	}
 	return posts, nil
+}
+
+func GetArchivedPosts() ([]repository.Post, error) {
+	rows, err := DB.Query(`
+        SELECT 
+            p.id, 
+            p.character_id, 
+            p.name, 
+            p.title, 
+            p.content, 
+            p.image_url, 
+            p.created_at,
+            c.id,
+            c.name,
+            c.image_url
+        FROM posts p
+        LEFT JOIN characters c ON p.character_id = c.id
+        WHERE p.is_archived = TRUE
+        ORDER BY p.created_at DESC`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var posts []repository.Post
+	for rows.Next() {
+		var post repository.Post
+		var character rickmorty.Character
+		err := rows.Scan(
+			&post.ID,
+			&post.CharacterID,
+			&post.Name,
+			&post.Title,
+			&post.Content,
+			&post.ImageURL,
+			&post.CreatedAt,
+			&character.ID,
+			&character.Name,
+			&character.Image,
+		)
+		if err != nil {
+			return nil, err
+		}
+		post.Character = character
+		posts = append(posts, post)
+	}
+	return posts, nil
+}
+
+func GetArchivedPostByID(id string) (repository.Post, error) {
+	row := DB.QueryRow(`
+		SELECT 
+			p.id, 
+			p.character_id, 
+			p.name, 
+			p.title, 
+			p.content, 
+			p.image_url, 
+			p.created_at,
+			c.id,
+			c.name,
+			c.image_url
+		FROM posts p
+		LEFT JOIN characters c ON p.character_id = c.id
+		WHERE p.id = $1 AND p.is_archived = true
+		`, id)
+
+	var post repository.Post
+	var character rickmorty.Character
+
+	err := row.Scan(
+		&post.ID,
+		&post.CharacterID,
+		&post.Name,
+		&post.Title,
+		&post.Content,
+		&post.ImageURL,
+		&post.CreatedAt,
+		&character.ID,
+		&character.Name,
+		&character.Image,
+	)
+	if err != nil {
+		return repository.Post{}, err
+	}
+
+	post.Character = character
+	return post, nil
+}
+
+func ArchivePosts(expireInMinutes time.Duration) error {
+	thresholdTime := time.Now().Add(-expireInMinutes * time.Minute)
+
+	result, err := DB.Exec(`
+		UPDATE posts
+		SET is_archived = TRUE
+		WHERE created_at < $1 AND is_archived = FALSE
+	`, thresholdTime)
+	if err != nil {
+		return err
+	}
+
+	rowsAffected, _ := result.RowsAffected()
+	log.Printf("✅ Archived %d old posts", rowsAffected)
+	return nil
 }
 
 func AddComment(comment repository.Comment) error {

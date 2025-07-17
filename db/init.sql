@@ -33,7 +33,7 @@ CREATE TABLE comments (
 
 CREATE TABLE sessions (
     id TEXT NOT NULL,
-    character_id int NOT NULL,
+    character_id INTEGER REFERENCES characters(id),
     expires_at TIMESTAMP WITHOUT TIME ZONE
 );
 
