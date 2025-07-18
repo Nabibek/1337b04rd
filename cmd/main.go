@@ -20,9 +20,9 @@ func main() {
 	if port == "" {
 		fmt.Println("PORT value is not assigned")
 	}
-	_ = db.InitDB()
+	repo := db.InitDB()
 	s3.InitMinio()
-	defer db.DB.Close()
+	defer repo.Close()
 
 	router := router.NewRouter()
 

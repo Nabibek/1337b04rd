@@ -1,6 +1,7 @@
 package rickmorty
 
 import (
+	"1337b04rd/internal/core/domain"
 	"encoding/json"
 	"log"
 	"math/rand"
@@ -8,24 +9,18 @@ import (
 	"strconv"
 )
 
-type Client struct {
-	baseURL    string
-	httpClient *http.Client
-	totalChars int
-}
-
 type APIResponse struct {
-	Results []Character `json:"results"`
+	Results []domain.Character `json:"results"`
 }
 
-type Character struct {
-	ID    int    `json:"id"`
-	Name  string `json:"name"`
-	Image string `json:"image"`
+type CharacterAdapter struct{}
+
+func NewCharacterAdapter() *CharacterAdapter {
+	return &CharacterAdapter{}
 }
 
 // 0 to get random character, from 1 to 826 to get character by ID
-func GetRandomCharacter(n int) Character {
+func (c *CharacterAdapter) GetRandomCharacter(n int) domain.Character {
 	randnum := rand.Intn(826) + 1
 	var id int
 	if n == 0 {
@@ -49,7 +44,7 @@ func GetRandomCharacter(n int) Character {
 
 	for _, char := range data.Results {
 		if char.ID == id {
-			return Character{
+			return domain.Character{
 				ID:    char.ID,
 				Name:  char.Name,
 				Image: char.Image,
@@ -57,5 +52,5 @@ func GetRandomCharacter(n int) Character {
 		}
 	}
 	log.Printf("Character with ID %d not found on page %d", id, page)
-	return Character{}
+	return domain.Character{}
 }

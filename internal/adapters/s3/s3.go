@@ -26,6 +26,10 @@ var (
 	filePath  string
 )
 
+type MinoStorage struct {}
+
+func NewMinioStorage() *MinoStorage
+
 func InitMinio() {
 	endpoint = os.Getenv("MINIO_ENDPOINT") // use "localhost:9000" if running outside Docker
 	accessKey = os.Getenv("MINIO_ACCESSKEY")
