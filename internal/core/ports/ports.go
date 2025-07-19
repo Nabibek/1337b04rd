@@ -6,7 +6,6 @@ import (
 	"time"
 )
 
-// core/repository/post_repository.go
 type PostRepository interface {
 	InsertPost(post domain.Post) error
 	GetRecentPosts(duration time.Duration) ([]domain.Post, error)
@@ -16,6 +15,12 @@ type PostRepository interface {
 	GetArchivedPostByID(id string) (domain.Post, error)
 }
 
+type CommentRepository interface {
+	AddComment(comment domain.Comment) error
+	GetCommentsForPost(postID string) ([]domain.Comment, error)
+}
+
+
 type CharacterProvider interface {
 	InsertCharacter(character domain.Character)
 	GetRandomCharacter(id int) domain.Character
@@ -24,4 +29,8 @@ type CharacterProvider interface {
 type SessionManager interface {
 	SetSession(w http.ResponseWriter, id int)
 	GetSession(r *http.Request) (int, bool)
+}
+
+type MinioUploader interface {
+	UploadToMinIO(filename string, fileBytes []byte) (string, error)
 }

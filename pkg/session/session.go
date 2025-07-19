@@ -9,6 +9,14 @@ import (
 	"time"
 )
 
+type SessionManager struct{
+	repo db.PostgresRepo
+}
+
+func NewSessionManager() *SessionManager{
+	return &SessionManager{}
+}
+
 
 func generateSessionID() string {
 	bytes := make([]byte, 16)
@@ -16,7 +24,7 @@ func generateSessionID() string {
 	return hex.EncodeToString(bytes)
 }
 
-func SetSession(w http.ResponseWriter, id int) {
+func (s *SessionManager) SetSession(w http.ResponseWriter, id int) {
 	var session repository.Session
 	session.ID = generateSessionID()
 	session.CharacterID = id
@@ -28,14 +36,14 @@ func SetSession(w http.ResponseWriter, id int) {
 		Expires: session.ExpiresAt,
 		HttpOnly: true,
 	})
-	db.InsertSession(session)
+	s.repo.InsertSession(session)
 }
 
-func GetSession(r *http.Request) (int, bool) {
+func (s *SessionManager) GetSession(r *http.Request) (int, bool) {
 	cookie, err := r.Cookie("session_id")
 	if err != nil {
 		return 0, false
 	}
-	session, ok := db.GetSession(cookie.Value)
+	session, ok := s.repo.GetSession(cookie.Value)
 	return session.CharacterID, ok
 }

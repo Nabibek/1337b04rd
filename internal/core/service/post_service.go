@@ -2,32 +2,36 @@
 package service
 
 import (
-	"1337b04rd/internal/adapters/rickmorty"
-	"1337b04rd/internal/adapters/s3"
 	"1337b04rd/internal/core/domain"
 	"1337b04rd/internal/core/ports"
-	"1337b04rd/pkg/session"
-	"io"
-	"log"
+	"fmt"
 	"net/http"
 	"time"
 )
 
 type PostService struct {
-	repo ports.PostRepository
+	repo              ports.PostRepository
 	characterProvider ports.CharacterProvider
-	sessionManager  ports.SessionManager
+	sessionManager    ports.SessionManager
+	uploader          ports.MinioUploader
 }
 
-func NewPostService(repo ports.PostRepository,
+func NewPostService(
+	repo ports.PostRepository,
 	characterProvider ports.CharacterProvider,
 	sessionManager ports.SessionManager,
-	) *PostService {
-	return &PostService{repo: repo, characterProvider: characterProvider, sessionManager: sessionManager}
+	uploader ports.MinioUploader,
+) *PostService {
+	return &PostService{
+		repo:              repo,
+		characterProvider: characterProvider,
+		sessionManager:    sessionManager,
+		uploader:          uploader,
+	}
 }
 
 func (s *PostService) CreatePost(post domain.Post) error {
-	id, ok := session.GetSession(post.Request)
+	id, ok := s.sessionManager.GetSession(post.Request)
 
 	var character domain.Character
 
@@ -40,38 +44,27 @@ func (s *PostService) CreatePost(post domain.Post) error {
 	}
 
 	var imageURL string
-	if len(input.FileData) > 0 {
+	if len(post.FileData) > 0 {
 		var err error
-		imageURL, err = s.fileUploader.U
-	}
-	Newpost.CharacterID = character.ID
-
-	if Newpost.Name == "" {
-		Newpost.Name = character.Name
-	}
-
-	if file != nil {
-		defer file.Close()
-
-		fileBytes, err := io.ReadAll(file)
+		imageURL, err = s.uploader.UploadToMinIO(post.FileName, post.FileData)
 		if err != nil {
-			http.Error(w, "Read error", http.StatusInternalServerError)
-			return
+			return fmt.Errorf("upload failed: %w", err)
 		}
-
-		// Upload to MinIO and get accessible URL
-		url, err := s3.UploadToMinIO(fileHeader.Filename, fileBytes)
-		if err != nil {
-			http.Error(w, "Upload failed: "+err.Error(), http.StatusInternalServerError)
-			return
-		}
-
-		// Ensure URL is accessible - you might need to modify this based on your MinIO setup
-		Newpost.ImageURL = url
-		log.Printf("Uploaded image to: %s", url)
 	}
 
-	post.CreatedAt = time.Now()
+	newPost := domain.Post{
+		CharacterID: character.ID,
+		Name:        post.Name,
+		Title:       post.Title,
+		Content:     post.Content,
+		ImageURL:    imageURL,
+		CreatedAt:   time.Now(),
+	}
+
+	if newPost.Name == "" {
+		newPost.Name = character.Name
+	}
+
 	return s.repo.InsertPost(post)
 }
 
@@ -81,4 +74,24 @@ func (s *PostService) GetRecentPosts(minutes int) ([]domain.Post, error) {
 
 func (s *PostService) ArchiveOldPosts(minutes int) error {
 	return s.repo.ArchivePosts(time.Duration(minutes) * time.Minute)
+}
+
+func (s *PostService) GetPostByID(id string) (domain.Post, error) {
+	return s.repo.GetPostByID(id)
+}
+
+func (s *PostService) ArchivePosts(expireInMinutes time.Duration) error {
+}
+
+func (s *PostService) GetArchivedPosts() ([]domain.Post, error) {
+	return s.repo.GetArchivedPosts()
+}
+
+func (s *PostService) GetArchivedPostByID(id string) (domain.Post, error) {
+	return s.repo.GetArchivedPostByID(id)
+}
+
+func (s *PostService) AddCommentWithFile(r *http.Request, w http.ResponseWriter) error {
+	// Parse form, get session, upload to MinIO, etc.
+	// then call repositories
 }

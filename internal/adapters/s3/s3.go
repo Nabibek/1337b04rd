@@ -1,18 +1,14 @@
 package s3
 
 import (
-	"bytes"
 	"crypto/hmac"
 	"crypto/sha256"
 	"encoding/hex"
 	"fmt"
-	"io"
 	"log"
 	"net"
-	"net/http"
 	"os"
 	"os/exec"
-	"strings"
 	"time"
 )
 
@@ -26,9 +22,11 @@ var (
 	filePath  string
 )
 
-type MinoStorage struct {}
+type MinoStorage struct{}
 
-func NewMinioStorage() *MinoStorage
+func NewMinioStorage() *MinoStorage {
+	return &MinoStorage{}
+}
 
 func InitMinio() {
 	endpoint = os.Getenv("MINIO_ENDPOINT") // use "localhost:9000" if running outside Docker
@@ -36,10 +34,10 @@ func InitMinio() {
 	secretKey = os.Getenv("MINIO_SECRETKEY")
 	bucket = os.Getenv("MINIO_BUCKET")
 	region = os.Getenv("MINIO_REGION")
-	
+
 	if err := waitForMinIO(endpoint); err != nil {
-        log.Fatalf("Failed to connect to MinIO: %v", err)
-    }
+		log.Fatalf("Failed to connect to MinIO: %v", err)
+	}
 	// Create bucket if not exists
 	createBucket(endpoint, accessKey, secretKey, bucket, region)
 	err := ConfigureMinIOWithMc()
@@ -69,89 +67,6 @@ func getSignatureKey(secret, date, region, service string) []byte {
 	kService := hmacSHA256(kRegion, service)
 	kSigning := hmacSHA256(kService, "aws4_request")
 	return kSigning
-}
-
-func createBucket(endpoint, accessKey, secretKey, bucketName, region string) {
-	method := "PUT"
-	t := time.Now().UTC()
-	amzDate := t.Format("20060102T150405Z")
-	shortDate := t.Format("20060102")
-
-	payloadHash := hexSHA256([]byte(""))
-	canonicalURI := "/" + bucketName
-	canonicalHeaders := fmt.Sprintf("host:%s\nx-amz-content-sha256:%s\nx-amz-date:%s\n", endpoint, payloadHash, amzDate)
-	signedHeaders := "host;x-amz-content-sha256;x-amz-date"
-	canonicalRequest := fmt.Sprintf("%s\n%s\n\n%s\n%s\n%s", method, canonicalURI, canonicalHeaders, signedHeaders, payloadHash)
-
-	credentialScope := fmt.Sprintf("%s/%s/s3/aws4_request", shortDate, region)
-	stringToSign := fmt.Sprintf("AWS4-HMAC-SHA256\n%s\n%s\n%s", amzDate, credentialScope, hexSHA256([]byte(canonicalRequest)))
-	signingKey := getSignatureKey(secretKey, shortDate, region, "s3")
-	signature := hex.EncodeToString(hmacSHA256(signingKey, stringToSign))
-
-	authHeader := fmt.Sprintf("AWS4-HMAC-SHA256 Credential=%s/%s, SignedHeaders=%s, Signature=%s",
-		accessKey, credentialScope, signedHeaders, signature)
-
-	url := fmt.Sprintf("http://%s/%s", endpoint, bucketName)
-	req, _ := http.NewRequest(method, url, nil)
-	req.Header.Set("x-amz-content-sha256", payloadHash)
-	req.Header.Set("x-amz-date", amzDate)
-	req.Header.Set("Authorization", authHeader)
-
-	resp, err := http.DefaultClient.Do(req)
-	if err != nil {
-		log.Fatal("Bucket creation error:", err)
-	}
-	defer resp.Body.Close()
-	if resp.StatusCode == 200 {
-		fmt.Println("Bucket created successfully.")
-	} else {
-		body, _ := io.ReadAll(resp.Body)
-		fmt.Println("Bucket creation failed:", resp.Status)
-		fmt.Println(string(body))
-	}
-}
-
-func UploadToMinIO(filename string, fileBytes []byte) (string, error) {
-	method := "PUT"
-
-	t := time.Now().UTC()
-	amzDate := t.Format("20060102T150405Z")
-	shortDate := t.Format("20060102")
-	payloadHash := hexSHA256(fileBytes)
-	canonicalURI := "/" + bucket + "/" + filename
-
-	canonicalHeaders := fmt.Sprintf("host:%s\nx-amz-content-sha256:%s\nx-amz-date:%s\n", endpoint, payloadHash, amzDate)
-	signedHeaders := "host;x-amz-content-sha256;x-amz-date"
-	canonicalRequest := fmt.Sprintf("%s\n%s\n\n%s\n%s\n%s", method, canonicalURI, canonicalHeaders, signedHeaders, payloadHash)
-
-	credentialScope := fmt.Sprintf("%s/%s/s3/aws4_request", shortDate, region)
-	stringToSign := fmt.Sprintf("AWS4-HMAC-SHA256\n%s\n%s\n%s", amzDate, credentialScope, hexSHA256([]byte(canonicalRequest)))
-
-	signingKey := getSignatureKey(secretKey, shortDate, region, "s3")
-	signature := hex.EncodeToString(hmacSHA256(signingKey, stringToSign))
-
-	authHeader := fmt.Sprintf("AWS4-HMAC-SHA256 Credential=%s/%s, SignedHeaders=%s, Signature=%s",
-		accessKey, credentialScope, signedHeaders, signature)
-
-	url := fmt.Sprintf("http://%s/%s/%s", endpoint, bucket, filename)
-	req, _ := http.NewRequest(method, url, bytes.NewReader(fileBytes))
-	req.Header.Set("x-amz-content-sha256", payloadHash)
-	req.Header.Set("x-amz-date", amzDate)
-	req.Header.Set("Authorization", authHeader)
-	req.Header.Set("Content-Type", "application/octet-stream")
-
-	resp, err := http.DefaultClient.Do(req)
-	if err != nil {
-		return "", err
-	}
-	defer resp.Body.Close()
-
-	if resp.StatusCode != 200 {
-		body, _ := io.ReadAll(resp.Body)
-		return "", fmt.Errorf("MinIO upload failed: %s\n%s", resp.Status, string(body))
-	}
-
-	return strings.Replace(url, "minio", "localhost", 1), nil
 }
 
 func runMcCommand(name string, args ...string) error {
