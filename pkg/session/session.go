@@ -13,8 +13,8 @@ type SessionManager struct{
 	repo db.PostgresRepo
 }
 
-func NewSessionManager() *SessionManager{
-	return &SessionManager{}
+func NewSessionManager(repo db.PostgresRepo) *SessionManager{
+	return &SessionManager{repo:repo}
 }
 
 

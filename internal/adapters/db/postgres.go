@@ -17,13 +17,13 @@ func NewPostgresRepo(db *sql.DB) *PostgresRepo {
 	return &PostgresRepo{db: db}
 }
 
-func (r *PostgresRepo) Close() {
-	if r.db != nil {
-		r.db.Close()
+func Close(database *sql.DB) {
+	if database != nil {
+		database.Close()
 	}
 }
 
-func InitDB() *PostgresRepo {
+func InitDB() *sql.DB {
 	host := os.Getenv("DB_HOST")
 	port := os.Getenv("DB_PORT")
 	user := os.Getenv("DB_USER")
@@ -47,5 +47,5 @@ func InitDB() *PostgresRepo {
 	}
 
 	fmt.Println("Successfully connected!")
-	return NewPostgresRepo(db)
+	return db
 }

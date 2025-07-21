@@ -22,6 +22,20 @@ var (
 	filePath  string
 )
 
+type MinioClient struct {
+	Endpoint  string // e.g. http://minio:9000
+	AccessKey string
+	SecretKey string
+}
+
+func NewMinioClient(endpoint, accessKey, secretKey string) *MinioClient {
+	return &MinioClient{
+		Endpoint:  endpoint,
+		AccessKey: accessKey,
+		SecretKey: secretKey,
+	}
+}
+
 type MinoStorage struct{}
 
 func NewMinioStorage() *MinoStorage {
@@ -46,6 +60,7 @@ func InitMinio() {
 	}
 	fmt.Println("✅ MinIO ready and bucket is public.")
 	fmt.Println("✅ Registration to MinIO complete.")
+	return 
 }
 
 // ===== HELPER FUNCTIONS =====

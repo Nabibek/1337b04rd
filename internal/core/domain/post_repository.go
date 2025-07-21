@@ -34,6 +34,8 @@ type Comment struct {
 	Name        string
 	Content     string
 	ImageURL    string
+	FileBytes   []byte
+	FileName    string
 	CreatedAt   time.Time
 	Character   Character
 }

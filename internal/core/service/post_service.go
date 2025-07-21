@@ -10,23 +10,29 @@ import (
 )
 
 type PostService struct {
-	repo              ports.PostRepository
+	postrepo          ports.PostRepository
 	characterProvider ports.CharacterProvider
 	sessionManager    ports.SessionManager
 	uploader          ports.MinioUploader
+	commentrepo       ports.CommentRepository
+	characterrepo     ports.CharacterRepository
 }
 
 func NewPostService(
-	repo ports.PostRepository,
+	postrepo ports.PostRepository,
 	characterProvider ports.CharacterProvider,
 	sessionManager ports.SessionManager,
 	uploader ports.MinioUploader,
+	commentrepo ports.CommentRepository,
+	characterrepo  ports.CharacterRepository,
 ) *PostService {
 	return &PostService{
-		repo:              repo,
+		postrepo:          postrepo,
 		characterProvider: characterProvider,
 		sessionManager:    sessionManager,
 		uploader:          uploader,
+		commentrepo:       commentrepo,
+		characterrepo:  characterrepo,
 	}
 }
 
@@ -39,7 +45,7 @@ func (s *PostService) CreatePost(post domain.Post) error {
 		character = s.characterProvider.GetRandomCharacter(id)
 	} else {
 		character = s.characterProvider.GetRandomCharacter(0)
-		s.characterProvider.InsertCharacter(character)
+		s.characterrepo.InsertCharacter(character)
 		s.sessionManager.SetSession(post.Response, character.ID)
 	}
 
@@ -58,40 +64,81 @@ func (s *PostService) CreatePost(post domain.Post) error {
 		Title:       post.Title,
 		Content:     post.Content,
 		ImageURL:    imageURL,
-		CreatedAt:   time.Now(),
 	}
 
 	if newPost.Name == "" {
 		newPost.Name = character.Name
 	}
 
-	return s.repo.InsertPost(post)
+	return s.postrepo.InsertPost(newPost)
 }
 
 func (s *PostService) GetRecentPosts(minutes int) ([]domain.Post, error) {
-	return s.repo.GetRecentPosts(time.Duration(minutes) * time.Minute)
+	return s.postrepo.GetRecentPosts(time.Duration(minutes) * time.Minute)
 }
 
 func (s *PostService) ArchiveOldPosts(minutes int) error {
-	return s.repo.ArchivePosts(time.Duration(minutes) * time.Minute)
+	return s.postrepo.ArchivePosts(time.Duration(minutes) * time.Minute)
 }
 
 func (s *PostService) GetPostByID(id string) (domain.Post, error) {
-	return s.repo.GetPostByID(id)
+	return s.postrepo.GetPostByID(id)
 }
 
 func (s *PostService) ArchivePosts(expireInMinutes time.Duration) error {
+	return s.postrepo.ArchivePosts(expireInMinutes)
 }
 
 func (s *PostService) GetArchivedPosts() ([]domain.Post, error) {
-	return s.repo.GetArchivedPosts()
+	return s.postrepo.GetArchivedPosts()
 }
 
 func (s *PostService) GetArchivedPostByID(id string) (domain.Post, error) {
-	return s.repo.GetArchivedPostByID(id)
+	return s.postrepo.GetArchivedPostByID(id)
 }
 
-func (s *PostService) AddCommentWithFile(r *http.Request, w http.ResponseWriter) error {
-	// Parse form, get session, upload to MinIO, etc.
-	// then call repositories
+func (s *PostService) AddComment(w http.ResponseWriter, r *http.Request, comment domain.Comment) error {
+	n, ok := s.sessionManager.GetSession(r)
+	var character domain.Character
+
+	if ok {
+		character = s.characterProvider.GetRandomCharacter(n)
+	} else {
+		character = s.characterProvider.GetRandomCharacter(0)
+		s.characterrepo.InsertCharacter(character)
+		s.sessionManager.SetSession(w, character.ID)
+		n = character.ID
+	}
+	if comment.Name == "" {
+		comment.Name = character.Name
+	}
+
+	var imageURL string
+	if len(comment.FileBytes) > 0 {
+		var err error
+		imageURL, err = s.uploader.UploadToMinIO(comment.FileName, comment.FileBytes)
+		if err != nil {
+			return fmt.Errorf("upload failed: %w", err)
+		}
+	}
+
+	newComment := domain.Comment{
+		PostID:      comment.PostID,
+		CharacterID: n,
+		ImageURL:    imageURL,
+		Name:        comment.Name,
+		Content:     comment.Content,
+	}
+
+	// Save comment to DB
+	err := s.commentrepo.AddComment(newComment)
+	if err != nil {
+		http.Error(w, "Failed to save comment", http.StatusInternalServerError)
+		return err
+	}
+	return err
+}
+
+func (s *PostService) GetCommentsForPost(id string) ([]domain.Comment, error) {
+	return s.commentrepo.GetCommentsForPost(id)
 }

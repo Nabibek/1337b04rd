@@ -165,3 +165,44 @@ func (r *PostgresRepo) ArchivePosts(expireInMinutes time.Duration) error {
 	log.Printf("✅ Archived %d old posts", rowsAffected)
 	return nil
 }
+
+func (r *PostgresRepo) GetPostByID(id string) (domain.Post, error) {
+	row := r.db.QueryRow(`
+		SELECT 
+			p.id, 
+			p.character_id, 
+			p.name, 
+			p.title, 
+			p.content, 
+			p.image_url, 
+			p.created_at,
+			c.id,
+			c.name,
+			c.image_url
+		FROM posts p
+		LEFT JOIN characters c ON p.character_id = c.id
+		WHERE p.id = $1
+	`, id)
+
+	var post domain.Post
+	var character domain.Character
+
+	err := row.Scan(
+		&post.ID,
+		&post.CharacterID,
+		&post.Name,
+		&post.Title,
+		&post.Content,
+		&post.ImageURL,
+		&post.CreatedAt,
+		&character.ID,
+		&character.Name,
+		&character.Image,
+	)
+	if err != nil {
+		return domain.Post{}, err
+	}
+
+	post.Character = character
+	return post, nil
+}

@@ -17,12 +17,15 @@ type PostRepository interface {
 
 type CommentRepository interface {
 	AddComment(comment domain.Comment) error
+	GetComments() ([]domain.Comment, error)
 	GetCommentsForPost(postID string) ([]domain.Comment, error)
 }
 
+type CharacterRepository interface{
+	InsertCharacter(character domain.Character)
+}
 
 type CharacterProvider interface {
-	InsertCharacter(character domain.Character)
 	GetRandomCharacter(id int) domain.Character
 }
 
