@@ -2,21 +2,20 @@ package session
 
 import (
 	"1337b04rd/internal/adapters/db"
-	"1337b04rd/internal/core/repository"
+	"1337b04rd/internal/core/domain"
 	"crypto/rand"
 	"encoding/hex"
 	"net/http"
 	"time"
 )
 
-type SessionManager struct{
+type SessionManager struct {
 	repo db.PostgresRepo
 }
 
-func NewSessionManager(repo db.PostgresRepo) *SessionManager{
-	return &SessionManager{repo:repo}
+func NewSessionManager(repo db.PostgresRepo) *SessionManager {
+	return &SessionManager{repo: repo}
 }
-
 
 func generateSessionID() string {
 	bytes := make([]byte, 16)
@@ -25,7 +24,7 @@ func generateSessionID() string {
 }
 
 func (s *SessionManager) SetSession(w http.ResponseWriter, id int) {
-	var session repository.Session
+	var session domain.Session
 	session.ID = generateSessionID()
 	session.CharacterID = id
 	session.ExpiresAt = time.Now().Add(7 * 24 * time.Hour)
@@ -33,7 +32,7 @@ func (s *SessionManager) SetSession(w http.ResponseWriter, id int) {
 		Name:     "session_id",
 		Value:    session.ID,
 		Path:     "/",
-		Expires: session.ExpiresAt,
+		Expires:  session.ExpiresAt,
 		HttpOnly: true,
 	})
 	s.repo.InsertSession(session)

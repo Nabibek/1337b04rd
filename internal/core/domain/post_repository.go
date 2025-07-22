@@ -40,3 +40,8 @@ type Comment struct {
 	Character   Character
 }
 
+type Session struct {
+	ID          string
+	CharacterID int
+	ExpiresAt   time.Time
+}
