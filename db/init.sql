@@ -23,6 +23,7 @@ CREATE TABLE posts (
 
 CREATE TABLE comments (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    parent_id UUID REFERENCES comments(id) ON DELETE CASCADE,
     post_id UUID NOT NULL REFERENCES posts(id),
     character_id INTEGER REFERENCES characters(id),
     name TEXT,

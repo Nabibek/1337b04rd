@@ -13,21 +13,37 @@ type APIResponse struct {
 	Results []domain.Character `json:"results"`
 }
 
-type CharacterAdapter struct{}
-
-func NewCharacterAdapter() *CharacterAdapter {
-	return &CharacterAdapter{}
+type CharacterAdapter struct {
+	allIDs     []int
+	currentIdx int
 }
 
-// 0 to get random character, from 1 to 826 to get character by ID
-func (c *CharacterAdapter) GetRandomCharacter(n int) domain.Character {
-	randnum := rand.Intn(826) + 1
-	var id int
-	if n == 0 {
-		id = randnum
-	} else {
-		id = n
+func NewCharacterAdapter() *CharacterAdapter {
+	ids := make([]int, 826)
+	for i := 0; i < 826; i++ {
+		ids[i] = i + 1
 	}
+	rand.Shuffle(len(ids), func(i, j int) {
+		ids[i], ids[j] = ids[j], ids[i]
+	})
+
+	return &CharacterAdapter{
+		allIDs:     ids,
+		currentIdx: 0,
+	}
+}
+
+func (c *CharacterAdapter) GetRandomCharacter(_ int) domain.Character {
+	if c.currentIdx >= len(c.allIDs) {
+		rand.Shuffle(len(c.allIDs), func(i, j int) {
+			c.allIDs[i], c.allIDs[j] = c.allIDs[j], c.allIDs[i]
+		})
+		c.currentIdx = 0
+	}
+
+	id := c.allIDs[c.currentIdx]
+	c.currentIdx++
+
 	page := (id-1)/20 + 1
 	url := "https://rickandmortyapi.com/api/character/?page=" + strconv.Itoa(page)
 
