@@ -101,8 +101,6 @@ func (h *PostHandler) ArchivePost(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-
-
 func (h *PostHandler) ViewPost(w http.ResponseWriter, r *http.Request) {
 	id := r.PathValue("id")
 	post, err := h.postService.GetPostByID(id)
@@ -124,8 +122,12 @@ func (h *PostHandler) ViewPost(w http.ResponseWriter, r *http.Request) {
 		Post:     post,
 		Comments: comments,
 	}
-
-	tmpl, err := template.ParseFiles(
+	funcMap := template.FuncMap{
+		"mult": func(n int) int {
+			return n * 2
+		},
+	}
+	tmpl, err := template.New("base.html").Funcs(funcMap).ParseFiles(
 		"static/templates/base.html",
 		"static/templates/post-detail.html",
 	)

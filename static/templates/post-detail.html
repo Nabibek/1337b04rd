@@ -9,8 +9,7 @@
         <span>This post will be archived after:</span>
         <span class="post-timer" data-created-at="{{.Post.CreatedAt.Unix}}">15:00</span>
     </div>
-    
-    
+
     <div class="post-content">
         <p>{{.Post.Content}}</p>
         {{if .Post.ImageURL}}
@@ -19,53 +18,87 @@
         </div>
         {{end}}
     </div>
-    
+
     <section class="comments">
         <h3>Comments</h3>
-        
+
         {{range .Comments}}
-        <div class="comment">
-            <div class="comment-header">
-                <img src="{{.Character.Image}}" alt="{{.Character.Name}}" class="character-avatar">
-                <div>
-                    <p class="comment-meta">{{.Name}} on {{.CreatedAt.Format "Jan 2, 2006 15:04"}}</p>
-                </div>
-            </div>
-            <div class="comment-content">
-                <p>{{.Content}}</p>
-                {{if .ImageURL}}
-                <div class="comment-image-container">
-                    <img src="{{.ImageURL}}" alt="Comment image" class="comment-image">
-                </div>
-                {{end}}
-            </div>
-        </div>
+            {{template "commentTree" .}}
         {{end}}
-        
+
         <div class="add-comment">
             <h4>Add a Comment</h4>
-            <form action="/comment" method="POST" enctype="multipart/form-data" class="comment-form">
+            <form id="comment-form" action="/comment" method="POST" enctype="multipart/form-data" class="comment-form">
+                <input type="hidden" name="parent_id" id="parent_id_input" value="">
                 <input type="hidden" name="postid" value="{{.Post.ID}}">
-                
+                <input type="hidden" name="parentid" id="parent-id-field" value="">
+
                 <div class="form-group">
                     <label for="comment-name">Name (optional):</label>
                     <input type="text" id="comment-name" name="name" placeholder="Leave blank to use character name">
                 </div>
-                
+
                 <div class="form-group">
                     <label for="comment-content">Comment:</label>
                     <textarea id="comment-content" name="content" rows="3" required></textarea>
                 </div>
-                
+
                 <div class="form-group">
                     <label for="comment-file">Upload Image (optional):</label>
                     <input type="file" id="comment-file" name="file" accept="image/*">
                     <div id="comment-file-preview" class="image-preview"></div>
                 </div>
-                
+
                 <button type="submit" class="btn">Post Comment</button>
             </form>
         </div>
     </section>
 </article>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        document.querySelectorAll('.reply-button').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+                const commentId = this.getAttribute('data-comment-id');
+                const form = document.getElementById('comment-form');
+                const parentInput = document.getElementById('parent_id_input');
+    
+                // Устанавливаем parent_id
+                parentInput.value = commentId;
+    
+                // Перемещаем форму под нужный комментарий
+                const commentElement = document.getElementById('comment-' + commentId);
+                commentElement.appendChild(form);
+            });
+        });
+    });
+    </script>
+    
+{{end}}
+
+{{define "commentTree"}}
+<div id="comment-{{.ID}}" class="comment" style="margin-left: mult({{.Depth}} * 2em);">
+    <div class="comment-header">
+        <img src="{{.Character.Image}}" alt="{{.Character.Name}}" class="character-avatar">
+        <div>
+            <p class="comment-meta">{{.Name}} on {{.CreatedAt.Format "Jan 2, 2006 15:04"}}</p>
+        </div>
+    </div>
+    <div class="comment-content">
+        <p>{{.Content}}</p>
+        {{if .ImageURL}}
+        <div class="comment-image-container">
+            <img src="{{.ImageURL}}" alt="Comment image" class="comment-image">
+        </div>
+        {{end}}
+    </div>
+
+    {{if lt .Depth 2}} <!-- максимум 3 уровня -->
+    <button type="button" class="reply-button" data-comment-id="{{.ID}}">Reply</button>
+    {{end}}
+
+    {{range .Replies}}
+        {{template "commentTree" .}}
+    {{end}}
+</div>
 {{end}}

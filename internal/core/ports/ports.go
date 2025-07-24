@@ -26,7 +26,7 @@ type CharacterRepository interface{
 }
 
 type CharacterProvider interface {
-	GetRandomCharacter(id int) domain.Character
+	GetCharacter(id int) domain.Character
 }
 
 type SessionManager interface {

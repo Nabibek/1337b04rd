@@ -30,14 +30,17 @@ type Post struct {
 type Comment struct {
 	ID          string
 	PostID      string
+	ParentID    *string
 	CharacterID int
 	Name        string
 	Content     string
 	ImageURL    string
 	FileBytes   []byte
 	FileName    string
+	Depth       int
 	CreatedAt   time.Time
 	Character   Character
+	Replies     []Comment
 }
 
 type Session struct {

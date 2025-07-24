@@ -14,8 +14,8 @@ func (r *PostgresRepo) InsertCharacter(character domain.Character)  {
 
 func (r *PostgresRepo) AddComment(comment domain.Comment) error {
 	_, err := r.db.Exec(`
-	Insert into comments (post_id, character_id, name, content, image_url, created_at) 
-		Values ($1, $2, $3, $4, $5, $6)`, comment.PostID, comment.CharacterID, comment.Name, comment.Content, comment.ImageURL, time.Now())
+	Insert into comments (post_id,parent_id, character_id, name, content, image_url, created_at) 
+		Values ($1, $2, $3, $4, $5, $6, $7)`, comment.PostID,comment.ParentID, comment.CharacterID, comment.Name, comment.Content, comment.ImageURL, time.Now())
 	return err
 }
 
@@ -43,7 +43,8 @@ func (r *PostgresRepo) GetCommentsForPost(postID string) ([]domain.Comment, erro
 	rows, err := r.db.Query(`
 		SELECT 
 			c.id, 
-			c.post_id, 
+			c.post_id,
+			c.parent_id,
 			c.name, 
 			c.content,
 			c.image_url,
@@ -68,9 +69,11 @@ func (r *PostgresRepo) GetCommentsForPost(postID string) ([]domain.Comment, erro
 		var comment domain.Comment
 		var character domain.Character
 
+		var parentID *string
 		err := rows.Scan(
 			&comment.ID,
 			&comment.PostID,
+			&parentID,
 			&comment.Name,
 			&comment.Content,
 			&comment.ImageURL,
@@ -80,6 +83,8 @@ func (r *PostgresRepo) GetCommentsForPost(postID string) ([]domain.Comment, erro
 			&character.Name,
 			&character.Image,
 		)
+		comment.ParentID = parentID
+		
 		if err != nil {
 			return nil, err
 		}

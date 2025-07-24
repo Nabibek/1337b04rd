@@ -33,17 +33,21 @@ func NewCharacterAdapter() *CharacterAdapter {
 	}
 }
 
-func (c *CharacterAdapter) GetRandomCharacter(_ int) domain.Character {
-	if c.currentIdx >= len(c.allIDs) {
-		rand.Shuffle(len(c.allIDs), func(i, j int) {
-			c.allIDs[i], c.allIDs[j] = c.allIDs[j], c.allIDs[i]
-		})
-		c.currentIdx = 0
+func (c *CharacterAdapter) GetCharacter(id int) domain.Character {
+	// If ID is 0, use random logic
+	if id == 0 {
+		if c.currentIdx >= len(c.allIDs) {
+			rand.Shuffle(len(c.allIDs), func(i, j int) {
+				c.allIDs[i], c.allIDs[j] = c.allIDs[j], c.allIDs[i]
+			})
+			c.currentIdx = 0
+		}
+
+		id = c.allIDs[c.currentIdx]
+		c.currentIdx++
 	}
 
-	id := c.allIDs[c.currentIdx]
-	c.currentIdx++
-
+	// Calculate which page the character is on
 	page := (id-1)/20 + 1
 	url := "https://rickandmortyapi.com/api/character/?page=" + strconv.Itoa(page)
 
@@ -67,6 +71,7 @@ func (c *CharacterAdapter) GetRandomCharacter(_ int) domain.Character {
 			}
 		}
 	}
+
 	log.Printf("Character with ID %d not found on page %d", id, page)
 	return domain.Character{}
 }

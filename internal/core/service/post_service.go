@@ -24,7 +24,7 @@ func NewPostService(
 	sessionManager ports.SessionManager,
 	uploader ports.MinioUploader,
 	commentrepo ports.CommentRepository,
-	characterrepo  ports.CharacterRepository,
+	characterrepo ports.CharacterRepository,
 ) *PostService {
 	return &PostService{
 		postrepo:          postrepo,
@@ -32,7 +32,7 @@ func NewPostService(
 		sessionManager:    sessionManager,
 		uploader:          uploader,
 		commentrepo:       commentrepo,
-		characterrepo:  characterrepo,
+		characterrepo:     characterrepo,
 	}
 }
 
@@ -42,9 +42,9 @@ func (s *PostService) CreatePost(post domain.Post) error {
 	var character domain.Character
 
 	if ok {
-		character = s.characterProvider.GetRandomCharacter(id)
+		character = s.characterProvider.GetCharacter(id)
 	} else {
-		character = s.characterProvider.GetRandomCharacter(0)
+		character = s.characterProvider.GetCharacter(0)
 		s.characterrepo.InsertCharacter(character)
 		s.sessionManager.SetSession(post.Response, character.ID)
 	}
@@ -102,9 +102,9 @@ func (s *PostService) AddComment(w http.ResponseWriter, r *http.Request, comment
 	var character domain.Character
 
 	if ok {
-		character = s.characterProvider.GetRandomCharacter(n)
+		character = s.characterProvider.GetCharacter(n)
 	} else {
-		character = s.characterProvider.GetRandomCharacter(0)
+		character = s.characterProvider.GetCharacter(0)
 		s.characterrepo.InsertCharacter(character)
 		s.sessionManager.SetSession(w, character.ID)
 		n = character.ID
@@ -140,5 +140,43 @@ func (s *PostService) AddComment(w http.ResponseWriter, r *http.Request, comment
 }
 
 func (s *PostService) GetCommentsForPost(id string) ([]domain.Comment, error) {
-	return s.commentrepo.GetCommentsForPost(id)
+	comments, err := s.commentrepo.GetCommentsForPost(id)
+	if err != nil {
+		return nil, err
+	}
+	tree := BuildCommentTree(comments)
+	tree = setDepths(tree, 0)
+	return tree, nil
+}
+
+func BuildCommentTree(comments []domain.Comment) []domain.Comment {
+	idToComment := make(map[string]*domain.Comment)
+	var roots []domain.Comment
+
+	for i := range comments {
+		c := &comments[i]
+		idToComment[c.ID] = c
+	}
+
+	for i := range comments {
+		comment := &comments[i]
+		if comment.ParentID != nil {
+			parent, exists := idToComment[*comment.ParentID]
+			if exists {
+				parent.Replies = append(parent.Replies, *comment)
+			}
+		} else {
+			roots = append(roots, *comment)
+		}
+	}
+
+	return roots
+}
+
+func setDepths(comments []domain.Comment, depth int) []domain.Comment {
+	for i := range comments {
+		comments[i].Depth = depth
+		comments[i].Replies = setDepths(comments[i].Replies, depth+1)
+	}
+	return comments
 }

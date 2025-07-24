@@ -33,8 +33,15 @@ func (h *PostHandler) AddComment(w http.ResponseWriter, r *http.Request) {
 		fileName = fileHeader.Filename
 	}
 
+	parentID := r.FormValue("parentid")
+	var parentIDPtr *string
+	if parentID != "" {
+		parentIDPtr = &parentID
+	}
+
 	comment := domain.Comment{
 		PostID:    r.FormValue("postid"),
+		ParentID:  parentIDPtr,
 		Name:      r.FormValue("name"),
 		Content:   r.FormValue("content"),
 		FileBytes: fileBytes,
