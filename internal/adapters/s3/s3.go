@@ -60,27 +60,27 @@ func InitMinio() {
 	}
 	fmt.Println("✅ MinIO ready and bucket is public.")
 	fmt.Println("✅ Registration to MinIO complete.")
-	return 
+	return
 }
 
 // ===== HELPER FUNCTIONS =====
 
-func hexSHA256(data []byte) string {
+func HexSHA256(data []byte) string {
 	hash := sha256.Sum256(data)
 	return hex.EncodeToString(hash[:])
 }
 
-func hmacSHA256(key []byte, data string) []byte {
+func HmacSHA256(key []byte, data string) []byte {
 	h := hmac.New(sha256.New, key)
 	h.Write([]byte(data))
 	return h.Sum(nil)
 }
 
-func getSignatureKey(secret, date, region, service string) []byte {
-	kDate := hmacSHA256([]byte("AWS4"+secret), date)
-	kRegion := hmacSHA256(kDate, region)
-	kService := hmacSHA256(kRegion, service)
-	kSigning := hmacSHA256(kService, "aws4_request")
+func GetSignatureKey(secret, date, region, service string) []byte {
+	kDate := HmacSHA256([]byte("AWS4"+secret), date)
+	kRegion := HmacSHA256(kDate, region)
+	kService := HmacSHA256(kRegion, service)
+	kSigning := HmacSHA256(kService, "aws4_request")
 	return kSigning
 }
 
