@@ -29,20 +29,22 @@ func (m *mockPostService) GetArchivedPostByID(id string) (domain.Post, error) {
 
 func (m *mockPostService) GetCommentsForPost(id string) ([]domain.Comment, error) {
 	return []domain.Comment{
-		{ID: "c1", PostID: id},
+		{ID: "1", PostID: id},
 	}, nil
 }
 
 func (m *mockPostService) GetPostByID(id string) (domain.Post, error) {
-	return domain.Post{ID: id, Title: "Test Title"}, nil
+	return domain.Post{ID: "1", Title: "Test Title"}, nil
 }
 
 func (m *mockPostService) AddComment(w http.ResponseWriter, r *http.Request, comment domain.Comment) error {
 	return nil
 }
 
-func (m *mockPostService) GetRecentPosts(minutes int) ([]domain.Post, error) {
-	return nil, nil
+func (m *mockPostService) GetRecentPosts(limit int) ([]domain.Post, error) {
+	return []domain.Post{
+		{ID: "1", Title: "Test Post", Content: "This is a test post"},
+	}, nil
 }
 
 func (m *mockPostService) ArchiveOldPosts(minutes int) error {
@@ -54,7 +56,9 @@ func (m *mockPostService) ArchivePosts(expireInMinutes time.Duration) error {
 }
 
 func (m *mockPostService) GetArchivedPosts() ([]domain.Post, error) {
-	return nil, nil
+	return []domain.Post{
+		{ID: "2", Title: "Archived Post", Content: "This is archived"},
+	}, nil
 }
 
 func TestCreatePost(t *testing.T) {
