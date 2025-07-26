@@ -2,11 +2,20 @@ package handler
 
 import (
 	"1337b04rd/internal/core/domain"
+	"1337b04rd/internal/core/ports"
 	"html/template"
 	"io"
 	"log"
 	"net/http"
 )
+
+type PostHandler struct {
+	postService ports.PostService
+}
+
+func NewPostHandler(service ports.PostService) *PostHandler {
+	return &PostHandler{postService: service}
+}
 
 func (h *PostHandler) Handler(w http.ResponseWriter, r *http.Request) {
 	tmpl, err := template.ParseFiles(
@@ -100,8 +109,6 @@ func (h *PostHandler) ArchivePost(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 	}
 }
-
-
 
 func (h *PostHandler) ViewPost(w http.ResponseWriter, r *http.Request) {
 	id := r.PathValue("id")
