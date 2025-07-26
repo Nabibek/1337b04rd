@@ -40,7 +40,7 @@ type Comment struct {
 	Depth       int
 	CreatedAt   time.Time
 	Character   Character
-	Replies     []Comment
+	Replies     []*Comment
 }
 
 type Session struct {

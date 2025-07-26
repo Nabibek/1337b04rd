@@ -56,19 +56,23 @@
 </article>
 
 <script>
-    document.addEventListener('DOMContentLoaded', function () {
-        document.querySelectorAll('.reply-button').forEach(function (btn) {
-            btn.addEventListener('click', function () {
-                const commentId = this.getAttribute('data-comment-id');
-                const form = document.getElementById('comment-form');
-                const parentInput = document.getElementById('parent_id_input');
+    document.addEventListener('DOMContentLoaded', function() {
+        const form = document.getElementById('comment-form');
+        const parentField = document.getElementById('parent-id-field');
     
-                // Устанавливаем parent_id
-                parentInput.value = commentId;
+        document.querySelectorAll('.reply-button').forEach(btn => {
+            btn.addEventListener('click', function(e) {
+                e.preventDefault();
     
-                // Перемещаем форму под нужный комментарий
-                const commentElement = document.getElementById('comment-' + commentId);
-                commentElement.appendChild(form);
+                const commentId = this.dataset.commentId;
+                parentField.value = commentId;
+    
+                // Move the form into the corresponding reply-form-container
+                const placeholder = document.getElementById('reply-form-' + commentId);
+                if (placeholder) {
+                    placeholder.appendChild(form);
+                    form.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                }
             });
         });
     });
@@ -77,7 +81,7 @@
 {{end}}
 
 {{define "commentTree"}}
-<div id="comment-{{.ID}}" class="comment" style="margin-left: mult({{.Depth}} * 2em);">
+<div id="comment-{{.ID}}" class="comment comment-level-{{.Depth}}">
     <div class="comment-header">
         <img src="{{.Character.Image}}" alt="{{.Character.Name}}" class="character-avatar">
         <div>
@@ -93,12 +97,17 @@
         {{end}}
     </div>
 
-    {{if lt .Depth 2}} <!-- максимум 3 уровня -->
+    {{if lt .Depth 2}}
     <button type="button" class="reply-button" data-comment-id="{{.ID}}">Reply</button>
     {{end}}
 
-    {{range .Replies}}
-        {{template "commentTree" .}}
-    {{end}}
+    <!-- INSERT FORM HERE ON REPLY -->
+    <div class="reply-form-container" id="reply-form-{{.ID}}"></div>
+
+    <div class="replies">
+        {{range .Replies}}
+            {{template "commentTree" .}}
+        {{end}}
+    </div>
 </div>
 {{end}}

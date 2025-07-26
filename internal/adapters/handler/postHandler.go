@@ -79,7 +79,7 @@ func (h *PostHandler) ArchivePost(w http.ResponseWriter, r *http.Request) {
 	comments, err := h.postService.GetCommentsForPost(id)
 	data := struct {
 		Post     domain.Post
-		Comments []domain.Comment
+		Comments []*domain.Comment
 	}{
 		Post:     archivedPost,
 		Comments: comments,
@@ -117,17 +117,13 @@ func (h *PostHandler) ViewPost(w http.ResponseWriter, r *http.Request) {
 
 	data := struct {
 		Post     domain.Post
-		Comments []domain.Comment
+		Comments []*domain.Comment
 	}{
 		Post:     post,
 		Comments: comments,
 	}
-	funcMap := template.FuncMap{
-		"mult": func(n int) int {
-			return n * 2
-		},
-	}
-	tmpl, err := template.New("base.html").Funcs(funcMap).ParseFiles(
+
+	tmpl, err := template.New("base.html").ParseFiles(
 		"static/templates/base.html",
 		"static/templates/post-detail.html",
 	)

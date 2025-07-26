@@ -2,7 +2,7 @@ package db
 
 import (
 	"1337b04rd/internal/core/domain"
-	"log"
+
 	"time"
 )
 
@@ -17,26 +17,6 @@ func (r *PostgresRepo) AddComment(comment domain.Comment) error {
 	Insert into comments (post_id,parent_id, character_id, name, content, image_url, created_at) 
 		Values ($1, $2, $3, $4, $5, $6, $7)`, comment.PostID,comment.ParentID, comment.CharacterID, comment.Name, comment.Content, comment.ImageURL, time.Now())
 	return err
-}
-
-func (r *PostgresRepo) GetComments() ([]domain.Comment, error) {
-	rows, err := r.db.Query(`SELECT id, post_id, character_id, name, content, image_url, created_at FROM comments`)
-	if err != nil {
-		log.Fatal(err)
-	}
-	defer rows.Close()
-
-	var Comments []domain.Comment
-	var Comment domain.Comment
-
-	for rows.Next() {
-		err := rows.Scan(&Comment.PostID, &Comment.CharacterID, &Comment.Name, &Comment.Content, &Comment.ImageURL, &Comment.CreatedAt)
-		if err != nil {
-			log.Fatal(err)
-		}
-		Comments = append(Comments, Comment)
-	}
-	return Comments, err
 }
 
 func (r *PostgresRepo) GetCommentsForPost(postID string) ([]domain.Comment, error) {

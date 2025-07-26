@@ -17,7 +17,6 @@ type PostRepository interface {
 
 type CommentRepository interface {
 	AddComment(comment domain.Comment) error
-	GetComments() ([]domain.Comment, error)
 	GetCommentsForPost(postID string) ([]domain.Comment, error)
 }
 
