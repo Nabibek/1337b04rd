@@ -24,7 +24,7 @@ func NewPostService(
 	sessionManager ports.SessionManager,
 	uploader ports.MinioUploader,
 	commentrepo ports.CommentRepository,
-	characterrepo  ports.CharacterRepository,
+	characterrepo ports.CharacterRepository,
 ) *PostService {
 	return &PostService{
 		postrepo:          postrepo,
@@ -32,7 +32,7 @@ func NewPostService(
 		sessionManager:    sessionManager,
 		uploader:          uploader,
 		commentrepo:       commentrepo,
-		characterrepo:  characterrepo,
+		characterrepo:     characterrepo,
 	}
 }
 
