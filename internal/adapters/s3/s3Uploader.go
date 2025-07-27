@@ -17,16 +17,16 @@ func createBucket(endpoint, accessKey, secretKey, bucketName, region string) {
 	amzDate := t.Format("20060102T150405Z")
 	shortDate := t.Format("20060102")
 
-	payloadHash := hexSHA256([]byte(""))
+	payloadHash := HexSHA256([]byte(""))
 	canonicalURI := "/" + bucketName
 	canonicalHeaders := fmt.Sprintf("host:%s\nx-amz-content-sha256:%s\nx-amz-date:%s\n", endpoint, payloadHash, amzDate)
 	signedHeaders := "host;x-amz-content-sha256;x-amz-date"
 	canonicalRequest := fmt.Sprintf("%s\n%s\n\n%s\n%s\n%s", method, canonicalURI, canonicalHeaders, signedHeaders, payloadHash)
 
 	credentialScope := fmt.Sprintf("%s/%s/s3/aws4_request", shortDate, region)
-	stringToSign := fmt.Sprintf("AWS4-HMAC-SHA256\n%s\n%s\n%s", amzDate, credentialScope, hexSHA256([]byte(canonicalRequest)))
-	signingKey := getSignatureKey(secretKey, shortDate, region, "s3")
-	signature := hex.EncodeToString(hmacSHA256(signingKey, stringToSign))
+	stringToSign := fmt.Sprintf("AWS4-HMAC-SHA256\n%s\n%s\n%s", amzDate, credentialScope, HexSHA256([]byte(canonicalRequest)))
+	signingKey := GetSignatureKey(secretKey, shortDate, region, "s3")
+	signature := hex.EncodeToString(HmacSHA256(signingKey, stringToSign))
 
 	authHeader := fmt.Sprintf("AWS4-HMAC-SHA256 Credential=%s/%s, SignedHeaders=%s, Signature=%s",
 		accessKey, credentialScope, signedHeaders, signature)
@@ -57,7 +57,7 @@ func (m *MinoStorage) UploadToMinIO(filename string, fileBytes []byte) (string, 
 	t := time.Now().UTC()
 	amzDate := t.Format("20060102T150405Z")
 	shortDate := t.Format("20060102")
-	payloadHash := hexSHA256(fileBytes)
+	payloadHash := HexSHA256(fileBytes)
 	canonicalURI := "/" + bucket + "/" + filename
 
 	canonicalHeaders := fmt.Sprintf("host:%s\nx-amz-content-sha256:%s\nx-amz-date:%s\n", endpoint, payloadHash, amzDate)
@@ -65,10 +65,10 @@ func (m *MinoStorage) UploadToMinIO(filename string, fileBytes []byte) (string, 
 	canonicalRequest := fmt.Sprintf("%s\n%s\n\n%s\n%s\n%s", method, canonicalURI, canonicalHeaders, signedHeaders, payloadHash)
 
 	credentialScope := fmt.Sprintf("%s/%s/s3/aws4_request", shortDate, region)
-	stringToSign := fmt.Sprintf("AWS4-HMAC-SHA256\n%s\n%s\n%s", amzDate, credentialScope, hexSHA256([]byte(canonicalRequest)))
+	stringToSign := fmt.Sprintf("AWS4-HMAC-SHA256\n%s\n%s\n%s", amzDate, credentialScope, HexSHA256([]byte(canonicalRequest)))
 
-	signingKey := getSignatureKey(secretKey, shortDate, region, "s3")
-	signature := hex.EncodeToString(hmacSHA256(signingKey, stringToSign))
+	signingKey := GetSignatureKey(secretKey, shortDate, region, "s3")
+	signature := hex.EncodeToString(HmacSHA256(signingKey, stringToSign))
 
 	authHeader := fmt.Sprintf("AWS4-HMAC-SHA256 Credential=%s/%s, SignedHeaders=%s, Signature=%s",
 		accessKey, credentialScope, signedHeaders, signature)
