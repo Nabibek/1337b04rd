@@ -23,13 +23,18 @@ func (r *PostgresRepo) GetRecentPosts(expireInMinutes time.Duration) ([]domain.P
             p.title, 
             p.content, 
             p.image_url, 
+			p.last_commented_at,
             p.created_at,
             c.id,
             c.name,
             c.image_url
         FROM posts p
         LEFT JOIN characters c ON p.character_id = c.id
-		WHERE created_at > $1
+		        WHERE (
+            (p.last_commented_at IS NOT NULL AND p.last_commented_at > $1)
+            OR
+            (p.last_commented_at IS NULL AND p.created_at > NOW() - INTERVAL '10 minutes')
+        )
         ORDER BY p.created_at DESC`, now.Add(-expireInMinutes*time.Minute))
 	if err != nil {
 		return nil, err
@@ -47,6 +52,7 @@ func (r *PostgresRepo) GetRecentPosts(expireInMinutes time.Duration) ([]domain.P
 			&post.Title,
 			&post.Content,
 			&post.ImageURL,
+			&post.LastCommentedAt,
 			&post.CreatedAt,
 			&character.ID,
 			&character.Name,
@@ -155,7 +161,11 @@ func (r *PostgresRepo) ArchivePosts(expireInMinutes time.Duration) error {
 	result, err := r.db.Exec(`
 		UPDATE posts
 		SET is_archived = TRUE
-		WHERE created_at < $1 AND is_archived = FALSE
+		WHERE (
+            (p.last_commented_at IS NOT NULL AND p.last_commented_at > $1)
+            OR
+            (p.last_commented_at IS NULL AND p.created_at > NOW() - INTERVAL '10 minutes')
+        ) AND is_archived = FALSE
 	`, thresholdTime)
 	if err != nil {
 		return err
@@ -176,6 +186,7 @@ func (r *PostgresRepo) GetPostByID(id string) (domain.Post, error) {
 			p.content, 
 			p.image_url, 
 			p.created_at,
+			p.last_commented_at,
 			c.id,
 			c.name,
 			c.image_url
@@ -195,6 +206,7 @@ func (r *PostgresRepo) GetPostByID(id string) (domain.Post, error) {
 		&post.Content,
 		&post.ImageURL,
 		&post.CreatedAt,
+		&post.LastCommentedAt,
 		&character.ID,
 		&character.Name,
 		&character.Image,

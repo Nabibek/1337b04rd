@@ -17,6 +17,7 @@ CREATE TABLE posts (
     title TEXT,
     content TEXT,
     image_url TEXT,
+    last_commented_at TIMESTAMP,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     is_archived BOOLEAN DEFAULT FALSE
 );

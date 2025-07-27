@@ -22,6 +22,7 @@ type Post struct {
 	FileData    []byte
 	Request     *http.Request
 	Response    http.ResponseWriter
+	LastCommentedAt *time.Time
 	CreatedAt   time.Time
 	IsArchived  bool
 	Character   Character

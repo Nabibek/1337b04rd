@@ -122,7 +122,7 @@ func (h *PostHandler) ViewPost(w http.ResponseWriter, r *http.Request) {
 		Post:     post,
 		Comments: comments,
 	}
-
+	log.Print("data",data)
 	tmpl, err := template.New("base.html").ParseFiles(
 		"static/templates/base.html",
 		"static/templates/post-detail.html",

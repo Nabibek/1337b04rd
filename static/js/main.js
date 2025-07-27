@@ -5,17 +5,23 @@ document.addEventListener("DOMContentLoaded", () => {
 
     timers.forEach(timerSpan => {
         const createdAt = parseInt(timerSpan.dataset.createdAt, 10);
-        const post = timerSpan.closest('.post, .post-detail');
+        const lastCommentedAtRaw = timerSpan.dataset.lastCommentedAt;
+        const lastCommentedAt = lastCommentedAtRaw ? parseInt(lastCommentedAtRaw, 10) : NaN;
 
         if (isNaN(createdAt)) {
             console.warn("⚠️ Invalid or missing createdAt for timerSpan:", timerSpan);
             return;
         }
 
+        const hasComments = !isNaN(lastCommentedAt) && lastCommentedAt > 0;
+        const expirationSeconds = hasComments ? 900 : 600; // 15 min or 10 min
+
+        const referenceTime = hasComments ? lastCommentedAt : createdAt;
+        const post = timerSpan.closest('.post, .post-detail');
+
         function update() {
             const now = Math.floor(Date.now() / 1000);
-            const elapsed = now - createdAt;
-            const remaining = 900 - elapsed;
+            const remaining = (referenceTime + expirationSeconds) - now;
 
             if (remaining <= 0) {
                 if (post) {

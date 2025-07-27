@@ -15,7 +15,10 @@ func (r *PostgresRepo) InsertCharacter(character domain.Character)  {
 func (r *PostgresRepo) AddComment(comment domain.Comment) error {
 	_, err := r.db.Exec(`
 	Insert into comments (post_id,parent_id, character_id, name, content, image_url, created_at) 
-		Values ($1, $2, $3, $4, $5, $6, $7)`, comment.PostID,comment.ParentID, comment.CharacterID, comment.Name, comment.Content, comment.ImageURL, time.Now())
+	Values ($1, $2, $3, $4, $5, $6, $7)`, comment.PostID,comment.ParentID, comment.CharacterID, comment.Name, comment.Content, comment.ImageURL, time.Now())
+
+	_, _ = r.db.Exec(`UPDATE posts SET last_commented_at = NOW() WHERE id = $1`, comment.PostID)
+
 	return err
 }
 

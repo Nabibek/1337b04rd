@@ -7,7 +7,12 @@
             <p class="post-meta">Posted by {{.Post.Name}} on {{.Post.CreatedAt.Format "Jan 2, 2006 15:04"}}</p>
         </div>
         <span>This post will be archived after:</span>
-        <span class="post-timer" data-created-at="{{.Post.CreatedAt.Unix}}">15:00</span>
+        <span 
+  class="post-timer" 
+  data-created-at="{{.Post.CreatedAt.Unix}}" 
+  data-last-commented-at="{{if .Post.LastCommentedAt}}{{.Post.LastCommentedAt.Unix}}{{end}}">
+</span>
+
     </div>
 
     <div class="post-content">
