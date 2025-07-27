@@ -162,9 +162,9 @@ func (r *PostgresRepo) ArchivePosts(expireInMinutes time.Duration) error {
 		UPDATE posts
 		SET is_archived = TRUE
 		WHERE (
-            (p.last_commented_at IS NOT NULL AND p.last_commented_at > $1)
+            (last_commented_at IS NOT NULL AND last_commented_at > $1)
             OR
-            (p.last_commented_at IS NULL AND p.created_at > NOW() - INTERVAL '10 minutes')
+            (last_commented_at IS NULL AND created_at > NOW() - INTERVAL '10 minutes')
         ) AND is_archived = FALSE
 	`, thresholdTime)
 	if err != nil {
