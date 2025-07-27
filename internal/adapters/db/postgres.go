@@ -9,36 +9,12 @@ import (
 	_ "github.com/lib/pq"
 )
 
-type DBExecutor interface {
-	Exec(query string, args ...interface{}) (sql.Result, error)
-	Query(query string, args ...interface{}) (*sql.Rows, error)
-	QueryRow(query string, args ...interface{}) *sql.Row
-}
-
-type SqlDB struct {
-	*sql.DB
-}
-
-func (s *SqlDB) QueryRow(query string, args ...interface{}) *sql.Row {
-	return s.DB.QueryRow(query, args)
-}
-
-func (s *SqlDB) Exec(query string, args ...interface{}) (sql.Result, error) {
-	return s.DB.Exec(query, args)
-}
-
-func (s *SqlDB) Query(query string, args ...interface{}) (*sql.Rows, error) {
-	return s.DB.Query(query, args)
-}
-
 type PostgresRepo struct {
-	db DBExecutor
+	db *sql.DB
 }
 
 func NewPostgresRepo(db *sql.DB) *PostgresRepo {
-	return &PostgresRepo{
-		db: &SqlDB{db},
-	}
+	return &PostgresRepo{db: db}
 }
 
 func Close(database *sql.DB) {
@@ -64,6 +40,7 @@ func InitDB() *sql.DB {
 		log.Fatal(err)
 	}
 
+	// Ping to test connection
 	err = db.Ping()
 	if err != nil {
 		log.Fatal("Cannot connect to database:", err)

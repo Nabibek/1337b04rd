@@ -49,7 +49,7 @@ func InitMinio() {
 	bucket = os.Getenv("MINIO_BUCKET")
 	region = os.Getenv("MINIO_REGION")
 
-	if err := waitForMinIO(endpoint); err != nil {
+	if err := WaitForMinIO(endpoint); err != nil {
 		log.Fatalf("Failed to connect to MinIO: %v", err)
 	}
 	// Create bucket if not exists
@@ -84,7 +84,7 @@ func GetSignatureKey(secret, date, region, service string) []byte {
 	return kSigning
 }
 
-func runMcCommand(name string, args ...string) error {
+func RunMcCommand(name string, args ...string) error {
 	cmd := exec.Command(name, args...)
 	output, err := cmd.CombinedOutput()
 	if err != nil {
@@ -101,19 +101,19 @@ func ConfigureMinIOWithMc() error {
 	host := "local"
 
 	// 1. Удалим старый alias
-	_ = runMcCommand("mc", "alias", "remove", host)
+	_ = RunMcCommand("mc", "alias", "remove", host)
 
 	// 2. Добавим alias (host)
-	err := runMcCommand("mc", "alias", "set", host, endpoint, accessKey, secretKey)
+	err := RunMcCommand("mc", "alias", "set", host, endpoint, accessKey, secretKey)
 	if err != nil {
 		return fmt.Errorf("failed to set alias: %v", err)
 	}
 
 	// 3. Создаём бакет (может уже существовать)
-	_ = runMcCommand("mc", "mb", fmt.Sprintf("%s/%s", host, bucket))
+	_ = RunMcCommand("mc", "mb", fmt.Sprintf("%s/%s", host, bucket))
 
 	// 4. Делаем бакет публичным
-	err = runMcCommand("mc", "anonymous", "set", "download", fmt.Sprintf("%s/%s", host, bucket))
+	err = RunMcCommand("mc", "anonymous", "set", "download", fmt.Sprintf("%s/%s", host, bucket))
 	if err != nil {
 		return fmt.Errorf("failed to set public policy: %v", err)
 	}
@@ -122,7 +122,7 @@ func ConfigureMinIOWithMc() error {
 	return nil
 }
 
-func waitForMinIO(endpoint string) error {
+func WaitForMinIO(endpoint string) error {
 	for i := 0; i < 10; i++ {
 		conn, err := net.DialTimeout("tcp", endpoint, 2*time.Second)
 		if err == nil {

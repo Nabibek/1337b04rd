@@ -1,15 +1,16 @@
 package db
 
 import (
-	"1337b04rd/internal/core/domain"
 	"log"
 	"time"
+
+	"1337b04rd/internal/core/domain"
 )
 
-func (r *PostgresRepo) InsertCharacter(character domain.Character)  {
+func (r *PostgresRepo) InsertCharacter(character domain.Character) {
 	_, _ = r.db.Exec(`INSERT INTO characters (id, name, image_url) VALUES ($1, $2, $3)`,
 		character.ID, character.Name, character.Image)
-	return 
+	return
 }
 
 func (r *PostgresRepo) AddComment(comment domain.Comment) error {

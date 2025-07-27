@@ -1,88 +1,196 @@
-package db
+package db_test
 
 import (
-	"1337b04rd/internal/core/domain"
-	"database/sql"
 	"testing"
+
+	"1337b04rd/internal/adapters/db"
+	"1337b04rd/internal/core/domain"
+
+	_ "github.com/lib/pq"
 )
 
-// Мок результата выполнения Exec
-type MockResult struct{}
-
-func (m *MockResult) LastInsertId() (int64, error) { return 0, nil }
-func (m *MockResult) RowsAffected() (int64, error) { return 1, nil }
-
-// Мок базы с реализацией нужных методов
-// MockDB - структура, мокирующая DBExecutor
-type MockDB struct {
-	ExecFunc     func(query string, args ...interface{}) (sql.Result, error)
-	QueryFunc    func(query string, args ...interface{}) (*sql.Rows, error)
-	QueryRowFunc func(query string, args ...interface{}) *sql.Row
-}
-
-// Exec - реализация метода Exec
-func (m *MockDB) Exec(query string, args ...interface{}) (sql.Result, error) {
-	return m.ExecFunc(query, args...)
-}
-
-// Query - реализация метода Query
-func (m *MockDB) Query(query string, args ...interface{}) (*sql.Rows, error) {
-	if m.QueryFunc != nil {
-		return m.QueryFunc(query, args...)
+func TestInsertPost_Success(t *testing.T) {
+	dbConn, err := setupTestDB()
+	if err != nil {
+		t.Fatalf("Failed to connect to database: %v", err)
 	}
-	return nil, nil
-}
+	defer dbConn.Close()
 
-// QueryRow - реализация метода QueryRow
-func (m *MockDB) QueryRow(query string, args ...interface{}) *sql.Row {
-	if m.QueryRowFunc != nil {
-		return m.QueryRowFunc(query, args...)
-	}
-	return nil
-}
+	repo := db.NewPostgresRepo(dbConn)
+	clearTestData(dbConn)
 
-// В PostgresRepo у тебя поле db типа *sql.DB
-// Чтобы тестировать, мы создадим аналог с интерфейсом
-
-func TestInsertPost(t *testing.T) {
-	mockDB := &MockDB{
-		ExecFunc: func(query string, args ...interface{}) (sql.Result, error) {
-			// Можно проверить query и args тут, если нужно
-			if query == "" {
-				t.Error("Empty query")
-			}
-			return &MockResult{}, nil
-		},
+	post := domain.Post{
+		CharacterID: 0,
+		Name:        "Test User",
+		Title:       "Test Title",
+		Content:     "Test Content",
+		ImageURL:    "https://example.com/image.jpg",
+		IsArchived:  false,
 	}
 
-	repo := PostgresRepo{db: mockDB}
+	// Тест успешной вставки поста
+	err = repo.InsertPost(post)
+	if err != nil {
+		t.Errorf("Failed to insert post: %v", err)
+	}
+
+	// Проверяем, что пост был вставлен
+	var count int
+	err = dbConn.QueryRow("SELECT COUNT(*) FROM posts").Scan(&count)
+	if err != nil {
+		t.Errorf("Failed to query post count: %v", err)
+	}
+	if count != 1 {
+		t.Errorf("Expected 1 post, got %d", count)
+	}
+}
+
+func TestInsertPost_WithCharacter(t *testing.T) {
+	dbConn, err := setupTestDB()
+	if err != nil {
+		t.Fatalf("Failed to connect to database: %v", err)
+	}
+	defer dbConn.Close()
+
+	repo := db.NewPostgresRepo(dbConn)
+	clearTestData(dbConn)
+
+	// Создаем персонажа
+	character := domain.Character{
+		ID:    1,
+		Name:  "Rick Sanchez",
+		Image: "https://example.com/rick.jpg",
+	}
+	repo.InsertCharacter(character)
 
 	post := domain.Post{
 		CharacterID: 1,
-		Name:        "TestName",
-		Title:       "TestTitle",
-		Content:     "TestContent",
-		ImageURL:    "image.jpg",
+		Name:        "Test User",
+		Title:       "Test Title with Character",
+		Content:     "Test Content",
+		ImageURL:    "https://example.com/image.jpg",
+		IsArchived:  false,
 	}
 
-	err := repo.InsertPost(post)
+	// Тест успешной вставки поста с персонажем
+	err = repo.InsertPost(post)
 	if err != nil {
-		t.Fatalf("InsertPost failed: %v", err)
+		t.Errorf("Failed to insert post with character: %v", err)
+	}
+
+	// Проверяем, что пост был вставлен
+	var count int
+	err = dbConn.QueryRow("SELECT COUNT(*) FROM posts WHERE character_id = 1").Scan(&count)
+	if err != nil {
+		t.Errorf("Failed to query post count: %v", err)
+	}
+	if count != 1 {
+		t.Errorf("Expected 1 post with character, got %d", count)
 	}
 }
 
-func TestArchivePosts(t *testing.T) {
-	mockDB := &MockDB{
-		ExecFunc: func(query string, args ...interface{}) (sql.Result, error) {
-			// Можно проверить query и args тут, если нужно
-			return &MockResult{}, nil
-		},
+func TestGetPostByID_WithCharacter(t *testing.T) {
+	dbConn, err := setupTestDB()
+	if err != nil {
+		t.Fatalf("Failed to connect to database: %v", err)
+	}
+	defer dbConn.Close()
+
+	repo := db.NewPostgresRepo(dbConn)
+	clearTestData(dbConn)
+
+	// Создаем персонажа
+	character := domain.Character{
+		ID:    1,
+		Name:  "Rick Sanchez",
+		Image: "https://example.com/rick.jpg",
+	}
+	repo.InsertCharacter(character)
+
+	// Создаем тестовый пост с персонажем
+	post := domain.Post{
+		CharacterID: 1,
+		Name:        "Test User",
+		Title:       "Test Title with Character",
+		Content:     "Test Content",
+		ImageURL:    "https://example.com/image.jpg",
+		IsArchived:  false,
+	}
+	err = repo.InsertPost(post)
+	if err != nil {
+		t.Fatalf("Failed to insert test post: %v", err)
 	}
 
-	repo := PostgresRepo{db: mockDB}
-
-	err := repo.ArchivePosts(10)
+	// Получаем ID вставленного поста
+	var postID string
+	err = dbConn.QueryRow("SELECT id FROM posts LIMIT 1").Scan(&postID)
 	if err != nil {
-		t.Fatalf("ArchivePosts failed: %v", err)
+		t.Fatalf("Failed to get post ID: %v", err)
+	}
+
+	// Получаем пост по ID
+	resultPost, err := repo.GetPostByID(postID)
+	if err != nil {
+		t.Errorf("Failed to get post by ID: %v", err)
+	}
+	if resultPost.Character.ID != 1 {
+		t.Errorf("Expected character ID 1, got %d", resultPost.Character.ID)
+	}
+	if resultPost.Character.Name != "Rick Sanchez" {
+		t.Errorf("Expected character name 'Rick Sanchez', got %s", resultPost.Character.Name)
+	}
+}
+
+func TestGetPostByID_NonExistent(t *testing.T) {
+	dbConn, err := setupTestDB()
+	if err != nil {
+		t.Fatalf("Failed to connect to database: %v", err)
+	}
+	defer dbConn.Close()
+
+	repo := db.NewPostgresRepo(dbConn)
+	clearTestData(dbConn)
+
+	// Тест получения несуществующего поста
+	_, err = repo.GetPostByID("non-existent-id")
+	if err == nil {
+		t.Error("Expected error for non-existent post, got nil")
+	}
+}
+
+func TestGetArchivedPosts_Empty(t *testing.T) {
+	dbConn, err := setupTestDB()
+	if err != nil {
+		t.Fatalf("Failed to connect to database: %v", err)
+	}
+	defer dbConn.Close()
+
+	repo := db.NewPostgresRepo(dbConn)
+	clearTestData(dbConn)
+
+	// Тест получения архивных постов из пустой таблицы
+	posts, err := repo.GetArchivedPosts()
+	if err != nil {
+		t.Errorf("Failed to get archived posts: %v", err)
+	}
+	if len(posts) != 0 {
+		t.Errorf("Expected 0 archived posts, got %d", len(posts))
+	}
+}
+
+func TestGetArchivedPostByID_NonExistent(t *testing.T) {
+	dbConn, err := setupTestDB()
+	if err != nil {
+		t.Fatalf("Failed to connect to database: %v", err)
+	}
+	defer dbConn.Close()
+
+	repo := db.NewPostgresRepo(dbConn)
+	clearTestData(dbConn)
+
+	// Тест получения несуществующего архивного поста
+	_, err = repo.GetArchivedPostByID("non-existent-id")
+	if err == nil {
+		t.Error("Expected error for non-existent archived post, got nil")
 	}
 }

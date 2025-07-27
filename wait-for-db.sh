@@ -19,3 +19,4 @@ done
 
 echo "✅ DB and 'posts' table are ready. Launching Go app..."
 exec ./main
+
