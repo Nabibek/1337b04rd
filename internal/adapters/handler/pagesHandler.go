@@ -1,19 +1,10 @@
 package handler
 
 import (
-	"1337b04rd/internal/core/service"
 	"html/template"
 	"log"
 	"net/http"
 )
-
-type PostHandler struct {
-	postService *service.PostService
-}
-
-func NewPostHandler(service *service.PostService) *PostHandler {
-	return &PostHandler{postService: service}
-}
 
 func (h *PostHandler) Homepage(w http.ResponseWriter, r *http.Request) {
 	posts, err := h.postService.GetRecentPosts(15)
