@@ -54,10 +54,10 @@ func createBucket(endpoint, accessKey, secretKey, bucketName, region string) {
 func (m *MinoStorage) UploadToMinIO(filename, bucketType string, fileBytes []byte) (string, error) {
 	method := "PUT"
 
-	// Определение, в какой бакет загружать файл
+	// Определяем, в какой бакет загружать файл
 	var bucketName string
 	if bucketType == "posts" {
-		bucketName = postsBucket
+		bucketName = postBucket
 	} else if bucketType == "comments" {
 		bucketName = commentsBucket
 	} else {
@@ -100,6 +100,7 @@ func (m *MinoStorage) UploadToMinIO(filename, bucketType string, fileBytes []byt
 		body, _ := io.ReadAll(resp.Body)
 		return "", fmt.Errorf("MinIO upload failed: %s\n%s", resp.Status, string(body))
 	}
+	log.Printf("[INFO] GetPostByID: fetching post by url %s", url)
 
 	return strings.Replace(url, "minio", "localhost", 1), nil
 }

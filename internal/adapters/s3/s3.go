@@ -13,18 +13,14 @@ import (
 )
 
 var (
-	postsBucket    = "posts-bucket"    // Бакет для постов
-	commentsBucket = "comments-bucket" // Бакет для комментариев
-)
-
-var (
-	endpoint  string
-	accessKey string
-	secretKey string
-
-	objectKey string
-	region    string
-	filePath  string
+	endpoint       string
+	accessKey      string
+	secretKey      string
+	postBucket     string
+	commentsBucket string
+	objectKey      string
+	region         string
+	filePath       string
 )
 
 type MinioClient struct {
@@ -48,25 +44,26 @@ func NewMinioStorage() *MinoStorage {
 }
 
 func InitMinio() {
-	endpoint := os.Getenv("MINIO_ENDPOINT")
-	accessKey := os.Getenv("MINIO_ACCESSKEY")
-	secretKey := os.Getenv("MINIO_SECRETKEY")
-	region := os.Getenv("MINIO_REGION")
+	endpoint = os.Getenv("MINIO_ENDPOINT") // use "localhost:9000" if running outside Docker
+	accessKey = os.Getenv("MINIO_ACCESSKEY")
+	secretKey = os.Getenv("MINIO_SECRETKEY")
+	postBucket = os.Getenv("MINIO_BUCKET1")
+	commentsBucket = os.Getenv("MINIO_BUCKET2")
+	region = os.Getenv("MINIO_REGION")
 
 	if err := WaitForMinIO(endpoint); err != nil {
 		log.Fatalf("Failed to connect to MinIO: %v", err)
 	}
-
-	// Создание бакетов
-	createBucket(endpoint, accessKey, secretKey, postsBucket, region)
+	// Create bucket if not exists
+	createBucket(endpoint, accessKey, secretKey, postBucket, region)
 	createBucket(endpoint, accessKey, secretKey, commentsBucket, region)
-
 	err := ConfigureMinIOWithMc()
 	if err != nil {
 		log.Fatal(err)
 	}
-	fmt.Println("✅ MinIO ready and both buckets are public.")
+	fmt.Println("✅ MinIO ready and bucket is public.")
 	fmt.Println("✅ Registration to MinIO complete.")
+	return
 }
 
 // ===== HELPER FUNCTIONS =====
@@ -103,7 +100,9 @@ func ConfigureMinIOWithMc() error {
 	endpoint := "http://minio:9000"
 	accessKey := os.Getenv("MINIO_ACCESSKEY")
 	secretKey := os.Getenv("MINIO_SECRETKEY")
-	bucket := os.Getenv("MINIO_BUCKET")
+	postBucket := os.Getenv("MINIO_BUCKET1")
+	commentsBucket := os.Getenv("MINIO_BUCKET2")
+
 	host := "local"
 
 	// 1. Удалим старый alias
@@ -116,10 +115,18 @@ func ConfigureMinIOWithMc() error {
 	}
 
 	// 3. Создаём бакет (может уже существовать)
-	_ = RunMcCommand("mc", "mb", fmt.Sprintf("%s/%s", host, bucket))
+	_ = RunMcCommand("mc", "mb", fmt.Sprintf("%s/%s", host, postBucket))
 
 	// 4. Делаем бакет публичным
-	err = RunMcCommand("mc", "anonymous", "set", "download", fmt.Sprintf("%s/%s", host, bucket))
+	err = RunMcCommand("mc", "anonymous", "set", "download", fmt.Sprintf("%s/%s", host, postBucket))
+	if err != nil {
+		return fmt.Errorf("failed to set public policy: %v", err)
+	}
+
+	_ = RunMcCommand("mc", "mb", fmt.Sprintf("%s/%s", host, commentsBucket))
+
+	// 4. Делаем бакет публичным
+	err = RunMcCommand("mc", "anonymous", "set", "download", fmt.Sprintf("%s/%s", host, commentsBucket))
 	if err != nil {
 		return fmt.Errorf("failed to set public policy: %v", err)
 	}
