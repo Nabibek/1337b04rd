@@ -22,7 +22,7 @@ type CommentRepository interface {
 }
 
 type CharacterRepository interface {
-	InsertCharacter(character domain.Character)
+	InsertCharacter(character domain.Character) error
 }
 
 type CharacterProvider interface {
