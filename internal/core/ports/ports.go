@@ -1,9 +1,10 @@
 package ports
 
 import (
-	"1337b04rd/internal/core/domain"
 	"net/http"
 	"time"
+
+	"1337b04rd/internal/core/domain"
 )
 
 type PostRepository interface {
@@ -20,7 +21,7 @@ type CommentRepository interface {
 	GetCommentsForPost(postID string) ([]domain.Comment, error)
 }
 
-type CharacterRepository interface{
+type CharacterRepository interface {
 	InsertCharacter(character domain.Character)
 }
 
@@ -34,5 +35,5 @@ type SessionManager interface {
 }
 
 type MinioUploader interface {
-	UploadToMinIO(filename string, fileBytes []byte) (string, error)
+	UploadToMinIO(filename, bucketType string, fileBytes []byte) (string, error)
 }

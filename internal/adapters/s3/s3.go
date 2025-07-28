@@ -13,11 +13,15 @@ import (
 )
 
 var (
+	postsBucket    = "posts-bucket"    // Бакет для постов
+	commentsBucket = "comments-bucket" // Бакет для комментариев
+)
+
+var (
 	endpoint  string
 	accessKey string
 	secretKey string
-	bucket1   string
-	bucket2   string
+
 	objectKey string
 	region    string
 	filePath  string
@@ -44,26 +48,25 @@ func NewMinioStorage() *MinoStorage {
 }
 
 func InitMinio() {
-	endpoint = os.Getenv("MINIO_ENDPOINT") // use "localhost:9000" if running outside Docker
-	accessKey = os.Getenv("MINIO_ACCESSKEY")
-	secretKey = os.Getenv("MINIO_SECRETKEY")
-	bucket1 = os.Getenv("MINIO_BUCKET1")
-	bucket2 = os.Getenv("MINIO_BUCKET2")
-	region = os.Getenv("MINIO_REGION")
+	endpoint := os.Getenv("MINIO_ENDPOINT")
+	accessKey := os.Getenv("MINIO_ACCESSKEY")
+	secretKey := os.Getenv("MINIO_SECRETKEY")
+	region := os.Getenv("MINIO_REGION")
 
 	if err := WaitForMinIO(endpoint); err != nil {
 		log.Fatalf("Failed to connect to MinIO: %v", err)
 	}
-	// Create bucket if not exists
-	createBucket(endpoint, accessKey, secretKey, bucket1, region)
-	createBucket(endpoint, accessKey, secretKey, bucket2, region)
+
+	// Создание бакетов
+	createBucket(endpoint, accessKey, secretKey, postsBucket, region)
+	createBucket(endpoint, accessKey, secretKey, commentsBucket, region)
+
 	err := ConfigureMinIOWithMc()
 	if err != nil {
 		log.Fatal(err)
 	}
-	fmt.Println("✅ MinIO ready and bucket is public.")
+	fmt.Println("✅ MinIO ready and both buckets are public.")
 	fmt.Println("✅ Registration to MinIO complete.")
-	return
 }
 
 // ===== HELPER FUNCTIONS =====

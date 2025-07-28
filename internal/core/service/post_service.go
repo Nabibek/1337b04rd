@@ -2,12 +2,13 @@
 package service
 
 import (
-	"1337b04rd/internal/core/domain"
-	"1337b04rd/internal/core/ports"
 	"fmt"
 	"net/http"
 	"strings"
 	"time"
+
+	"1337b04rd/internal/core/domain"
+	"1337b04rd/internal/core/ports"
 )
 
 type PostService struct {
@@ -53,7 +54,7 @@ func (s *PostService) CreatePost(post domain.Post) error {
 	var imageURL string
 	if len(post.FileData) > 0 {
 		var err error
-		imageURL, err = s.uploader.UploadToMinIO(post.FileName, post.FileData)
+		imageURL, err = s.uploader.UploadToMinIO(post.FileName, "posts", post.FileData)
 		if err != nil {
 			return fmt.Errorf("upload failed: %w", err)
 		}
@@ -118,7 +119,7 @@ func (s *PostService) AddComment(w http.ResponseWriter, r *http.Request, comment
 	var imageURL string
 	if len(comment.FileBytes) > 0 {
 		var err error
-		imageURL, err = s.uploader.UploadToMinIO(comment.FileName, comment.FileBytes)
+		imageURL, err = s.uploader.UploadToMinIO(comment.FileName, "comments", comment.FileBytes)
 		if err != nil {
 			return fmt.Errorf("upload failed: %w", err)
 		}
@@ -144,67 +145,65 @@ func (s *PostService) AddComment(w http.ResponseWriter, r *http.Request, comment
 }
 
 func (s *PostService) GetCommentsForPost(id string) ([]*domain.Comment, error) {
-    comments, err := s.commentrepo.GetCommentsForPost(id)
-    if err != nil {
-        return nil, err
-    }
+	comments, err := s.commentrepo.GetCommentsForPost(id)
+	if err != nil {
+		return nil, err
+	}
 
-    fmt.Println("=== FLAT COMMENTS ===")
-    for _, c := range comments {
-        pid := "nil"
-        if c.ParentID != nil {
-            pid = *c.ParentID
-        }
-        fmt.Printf("ID: %s Parent: %s\n", c.ID, pid)
-    }
+	fmt.Println("=== FLAT COMMENTS ===")
+	for _, c := range comments {
+		pid := "nil"
+		if c.ParentID != nil {
+			pid = *c.ParentID
+		}
+		fmt.Printf("ID: %s Parent: %s\n", c.ID, pid)
+	}
 
-    tree := BuildCommentTree(comments)
-    setDepths(tree, 0)
+	tree := BuildCommentTree(comments)
+	setDepths(tree, 0)
 
-    fmt.Println("=== TREE STRUCTURE ===")
-    printTree(tree, 0)
+	fmt.Println("=== TREE STRUCTURE ===")
+	printTree(tree, 0)
 
-    return tree, nil
+	return tree, nil
 }
-
 
 func printTree(comments []*domain.Comment, indent int) {
-    for _, c := range comments {
-        fmt.Printf("%sL%d ID:%s (Replies:%d)\n",
-            strings.Repeat("  ", indent),
-            c.Depth,
-            c.ID,
-            len(c.Replies))
-        printTree(c.Replies, indent+1)
-    }
+	for _, c := range comments {
+		fmt.Printf("%sL%d ID:%s (Replies:%d)\n",
+			strings.Repeat("  ", indent),
+			c.Depth,
+			c.ID,
+			len(c.Replies))
+		printTree(c.Replies, indent+1)
+	}
 }
 
-
 func BuildCommentTree(comments []domain.Comment) []*domain.Comment {
-    commentMap := make(map[string]*domain.Comment)
-    var roots []*domain.Comment
+	commentMap := make(map[string]*domain.Comment)
+	var roots []*domain.Comment
 
-    for i := range comments {
-        c := &comments[i]
-        commentMap[c.ID] = c
-    }
+	for i := range comments {
+		c := &comments[i]
+		commentMap[c.ID] = c
+	}
 
-    for _, comment := range comments {
-        if comment.ParentID != nil {
-            if parent, exists := commentMap[*comment.ParentID]; exists {
-                parent.Replies = append(parent.Replies, commentMap[comment.ID]) // сохраняем ссылку
-            }
-        } else {
-            roots = append(roots, commentMap[comment.ID])
-        }
-    }
+	for _, comment := range comments {
+		if comment.ParentID != nil {
+			if parent, exists := commentMap[*comment.ParentID]; exists {
+				parent.Replies = append(parent.Replies, commentMap[comment.ID]) // сохраняем ссылку
+			}
+		} else {
+			roots = append(roots, commentMap[comment.ID])
+		}
+	}
 
-    return roots
+	return roots
 }
 
 func setDepths(comments []*domain.Comment, currentDepth int) {
-    for _, c := range comments {
-        c.Depth = currentDepth
-        setDepths(c.Replies, currentDepth+1)
-    }
+	for _, c := range comments {
+		c.Depth = currentDepth
+		setDepths(c.Replies, currentDepth+1)
+	}
 }
