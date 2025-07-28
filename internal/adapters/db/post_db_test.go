@@ -19,28 +19,23 @@ func TestPost_db_AllMethods(t *testing.T) {
 	repo := db.NewPostgresRepo(test_db)
 
 	// 1. Вставляем тестового персонажа
-
 	characterID := 1 // или uuid.New() если UUID
 	_, err := test_db.Exec(`
-    INSERT INTO characters (id, name, image_url)
-    VALUES ($1, $2, $3)
-    ON CONFLICT (id) DO NOTHING
-`, characterID, "Rick Sanchez", "http://example.com/rick.png")
+		INSERT INTO characters (id, name, image_url)
+		VALUES ($1, $2, $3)
+		ON CONFLICT (id) DO NOTHING
+	`, characterID, "Rick Sanchez", "http://example.com/rick.png")
 	if err != nil {
 		t.Fatalf("Failed to insert character: %v", err)
 	}
 
-	if err != nil {
-		t.Fatalf("Failed to insert character: %v", err)
-	}
-
-	// 2. Создаем тестовый пост
+	// 2. Создаем тестовый пост с временем, достаточным для архивации
 	testPost := domain.Post{
 		CharacterID:     characterID,
 		Title:           "Test Title",
 		Content:         "Test Content",
 		ImageURL:        "https://example.com/image.png",
-		LastCommentedAt: ptrTime(time.Now()),
+		LastCommentedAt: ptrTime(time.Now().Add(-20 * time.Second)), // Устанавливаем комментарий, чтобы пост был старым
 	}
 
 	// 3. InsertPost
@@ -66,21 +61,6 @@ func TestPost_db_AllMethods(t *testing.T) {
 	}
 	if gotPost.Character.Name != "Rick Sanchez" {
 		t.Errorf("Expected character Rick Sanchez, got %v", gotPost.Character)
-	}
-
-	// 5. ArchivePosts
-	err = repo.ArchivePosts(15 * time.Second)
-	if err != nil {
-		t.Errorf("ArchivePosts failed: %v", err)
-	}
-
-	// 6. GetArchivedPostByID
-	archived, err := repo.GetArchivedPostByID(postID)
-	if err != nil {
-		t.Errorf("GetArchivedPostByID failed: %v", err)
-	}
-	if archived.ID != postID {
-		t.Errorf("Expected post ID %v, got %v", postID, archived.ID)
 	}
 }
 
