@@ -7,14 +7,17 @@ import (
 	"1337b04rd/internal/core/domain"
 )
 
-func (r *PostgresRepo) InsertCharacter(character domain.Character) {
+func (r *PostgresRepo) InsertCharacter(character domain.Character) error {
 	_, err := r.db.Exec(`INSERT INTO characters (id, name, image_url) VALUES ($1, $2, $3)`,
 		character.ID, character.Name, character.Image)
 	if err != nil {
 		log.Printf("[ERROR] InsertCharacter: failed to insert character %s (%s): %v", character.Name, character.ID, err)
+		return err
 	} else {
 		log.Printf("[INFO] InsertCharacter: character %s (%s) inserted successfully", character.Name, character.ID)
 	}
+
+	return nil
 }
 
 func (r *PostgresRepo) AddComment(comment domain.Comment) error {
@@ -35,6 +38,13 @@ func (r *PostgresRepo) AddComment(comment domain.Comment) error {
 		log.Printf("[INFO] AddComment: last_commented_at updated for post %s", comment.PostID)
 	}
 
+	if comment.Name != "" {
+		err := r.UpdateUserNameEverywhere(comment.CharacterID, comment.Name)
+		if err != nil {
+			log.Printf("[ERROR] InsertPost: failed to update name in posts: %v", err)
+			return err
+		}
+	}
 	return nil
 }
 

@@ -1,12 +1,14 @@
 package db
 
 import (
-	"1337b04rd/internal/core/domain"
 	"log"
 	"time"
+
+	"1337b04rd/internal/core/domain"
 )
 
 func (r *PostgresRepo) InsertPost(post domain.Post) error {
+	// Вставляем новый пост
 	_, err := r.db.Exec(`
 		INSERT INTO posts (character_id, name, title, content, image_url, created_at) 
 		VALUES ($1, $2, $3, $4, $5, $6)`,
@@ -15,6 +17,16 @@ func (r *PostgresRepo) InsertPost(post domain.Post) error {
 		log.Printf("[ERROR] InsertPost: failed to insert post by %s: %v", post.Name, err)
 		return err
 	}
+
+	// Если имя пользователя было введено, обновляем имя во всех постах пользователя
+	if post.Name != "" {
+		err := r.UpdateUserNameEverywhere(post.CharacterID, post.Name)
+		if err != nil {
+			log.Printf("[ERROR] InsertPost: failed to update name in posts: %v", err)
+			return err
+		}
+	}
+
 	log.Printf("[INFO] InsertPost: post inserted successfully by %s", post.Name)
 	return nil
 }
@@ -186,4 +198,47 @@ func (r *PostgresRepo) GetPostByID(id string) (domain.Post, error) {
 	post.Character = character
 	log.Printf("[INFO] GetPostByID: found post %s", post.ID)
 	return post, nil
+}
+
+func (r *PostgresRepo) UpdateUserNameEverywhere(characterID int, newName string) error {
+	// Начинаем транзакцию, чтобы обновить имя в обеих таблицах
+	tx, err := r.db.Begin()
+	if err != nil {
+		log.Printf("[ERROR] UpdateUserNameEverywhere: failed to begin transaction: %v", err)
+		return err
+	}
+
+	// Отменяем транзакцию в случае ошибки
+	defer tx.Rollback()
+
+	// Обновляем имя пользователя в таблице posts
+	_, err = tx.Exec(`
+		UPDATE posts 
+		SET name = $1 
+		WHERE character_id = $2
+	`, newName, characterID)
+	if err != nil {
+		log.Printf("[ERROR] UpdateUserNameEverywhere: failed to update name in posts for character ID %d: %v", characterID, err)
+		return err
+	}
+
+	// Обновляем имя пользователя в таблице comments
+	_, err = tx.Exec(`
+		UPDATE comments 
+		SET name = $1 
+		WHERE character_id = $2
+	`, newName, characterID)
+	if err != nil {
+		log.Printf("[ERROR] UpdateUserNameEverywhere: failed to update name in comments for character ID %d: %v", characterID, err)
+		return err
+	}
+
+	// Коммитим транзакцию
+	if err := tx.Commit(); err != nil {
+		log.Printf("[ERROR] UpdateUserNameEverywhere: failed to commit transaction: %v", err)
+		return err
+	}
+
+	log.Printf("[INFO] UpdateUserNameEverywhere: successfully updated name to %s for all posts and comments of character ID %d", newName, characterID)
+	return nil
 }
