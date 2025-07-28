@@ -58,7 +58,7 @@ func (m *MinoStorage) UploadToMinIO(filename string, fileBytes []byte) (string, 
 	amzDate := t.Format("20060102T150405Z")
 	shortDate := t.Format("20060102")
 	payloadHash := HexSHA256(fileBytes)
-	canonicalURI := "/" + bucket + "/" + filename
+	canonicalURI := "/" + bucket1 + "/" + filename
 
 	canonicalHeaders := fmt.Sprintf("host:%s\nx-amz-content-sha256:%s\nx-amz-date:%s\n", endpoint, payloadHash, amzDate)
 	signedHeaders := "host;x-amz-content-sha256;x-amz-date"
@@ -73,7 +73,7 @@ func (m *MinoStorage) UploadToMinIO(filename string, fileBytes []byte) (string, 
 	authHeader := fmt.Sprintf("AWS4-HMAC-SHA256 Credential=%s/%s, SignedHeaders=%s, Signature=%s",
 		accessKey, credentialScope, signedHeaders, signature)
 
-	url := fmt.Sprintf("http://%s/%s/%s", endpoint, bucket, filename)
+	url := fmt.Sprintf("http://%s/%s/%s", endpoint, bucket1, filename)
 	req, _ := http.NewRequest(method, url, bytes.NewReader(fileBytes))
 	req.Header.Set("x-amz-content-sha256", payloadHash)
 	req.Header.Set("x-amz-date", amzDate)

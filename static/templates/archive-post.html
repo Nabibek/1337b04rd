@@ -22,22 +22,7 @@
         
         {{if .Comments}}
             {{range .Comments}}
-            <div class="comment">
-                <div class="comment-header">
-                    <img src="{{.Character.Image}}" alt="{{.Character.Name}}" class="character-avatar">
-                    <div>
-                        <p class="comment-meta">{{.Name}} on {{.CreatedAt.Format "Jan 2, 2006 15:04"}}</p>
-                    </div>
-                </div>
-                <div class="comment-content">
-                    <p>{{.Content}}</p>
-                    {{if .ImageURL}}
-                    <div class="comment-image-container">
-                        <img src="{{.ImageURL}}" alt="Comment image" class="comment-image">
-                    </div>
-                    {{end}}
-                </div>
-            </div>
+                {{template "commentTreeArchive" .}}
             {{end}}
         {{else}}
             <p>No comments yet.</p>
@@ -47,6 +32,30 @@
     <section class="comments">
         <p>Commenting is disabled on archived posts.</p>
     </section>
-
 </article>
+{{end}}
+
+{{define "commentTreeArchive"}}
+<div id="comment-{{.ID}}" class="comment comment-level-{{.Depth}}">
+    <div class="comment-header">
+        <img src="{{.Character.Image}}" alt="{{.Character.Name}}" class="character-avatar">
+        <div>
+            <p class="comment-meta">{{.Name}} on {{.CreatedAt.Format "Jan 2, 2006 15:04"}}</p>
+        </div>
+    </div>
+    <div class="comment-content">
+        <p>{{.Content}}</p>
+        {{if .ImageURL}}
+        <div class="comment-image-container">
+            <img src="{{.ImageURL}}" alt="Comment image" class="comment-image">
+        </div>
+        {{end}}
+    </div>
+
+    <div class="replies">
+        {{range .Replies}}
+            {{template "commentTreeArchive" .}}
+        {{end}}
+    </div>
+</div>
 {{end}}

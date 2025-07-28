@@ -16,7 +16,8 @@ var (
 	endpoint  string
 	accessKey string
 	secretKey string
-	bucket    string
+	bucket1   string
+	bucket2   string
 	objectKey string
 	region    string
 	filePath  string
@@ -46,14 +47,16 @@ func InitMinio() {
 	endpoint = os.Getenv("MINIO_ENDPOINT") // use "localhost:9000" if running outside Docker
 	accessKey = os.Getenv("MINIO_ACCESSKEY")
 	secretKey = os.Getenv("MINIO_SECRETKEY")
-	bucket = os.Getenv("MINIO_BUCKET")
+	bucket1 = os.Getenv("MINIO_BUCKET1")
+	bucket2 = os.Getenv("MINIO_BUCKET2")
 	region = os.Getenv("MINIO_REGION")
 
 	if err := WaitForMinIO(endpoint); err != nil {
 		log.Fatalf("Failed to connect to MinIO: %v", err)
 	}
 	// Create bucket if not exists
-	createBucket(endpoint, accessKey, secretKey, bucket, region)
+	createBucket(endpoint, accessKey, secretKey, bucket1, region)
+	createBucket(endpoint, accessKey, secretKey, bucket2, region)
 	err := ConfigureMinIOWithMc()
 	if err != nil {
 		log.Fatal(err)

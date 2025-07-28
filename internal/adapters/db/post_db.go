@@ -1,10 +1,9 @@
 package db
 
 import (
+	"1337b04rd/internal/core/domain"
 	"log"
 	"time"
-
-	"1337b04rd/internal/core/domain"
 )
 
 func (r *PostgresRepo) InsertPost(post domain.Post) error {
@@ -136,17 +135,18 @@ func (r *PostgresRepo) GetArchivedPostByID(id string) (domain.Post, error) {
 
 func (r *PostgresRepo) ArchivePosts(expireInMinutes time.Duration) error {
 	thresholdTime := time.Now().Add(-expireInMinutes * time.Minute)
+	time2 := time.Now().Add(-10 * time.Minute)
 	log.Printf("[INFO] ArchivePosts: archiving posts older than %v", thresholdTime)
 
 	result, err := r.db.Exec(`
 		UPDATE posts
 		SET is_archived = TRUE
 		WHERE (
-			(last_commented_at IS NOT NULL AND last_commented_at > $1)
+			(last_commented_at IS NOT NULL AND last_commented_at < $1)
 			OR
-			(last_commented_at IS NULL AND created_at > NOW() - INTERVAL '10 minutes')
+			(last_commented_at IS NULL AND created_at < $2)
 		) AND is_archived = FALSE
-	`, thresholdTime)
+	`, thresholdTime, time2)
 	if err != nil {
 		log.Printf("[ERROR] ArchivePosts: failed to archive: %v", err)
 		return err
