@@ -9,7 +9,7 @@ import (
 
 func NewRouter(handler *PostHandler) http.Handler {
 	mux := http.NewServeMux()
-	mux.HandleFunc("/", handler.Homepage)
+	mux.HandleFunc("/{$}", handler.Homepage)
 	mux.HandleFunc("GET /createpost", handler.Handler)
 	mux.HandleFunc("GET /archive", handler.Archivepage)
 	mux.HandleFunc("GET /archive/{id}", handler.ArchivePost)

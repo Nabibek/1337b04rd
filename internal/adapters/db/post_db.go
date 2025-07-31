@@ -1,10 +1,9 @@
 package db
 
 import (
+	"1337b04rd/internal/core/domain"
 	"log"
 	"time"
-
-	"1337b04rd/internal/core/domain"
 )
 
 func (r *PostgresRepo) InsertPost(post domain.Post) error {
@@ -32,8 +31,8 @@ func (r *PostgresRepo) InsertPost(post domain.Post) error {
 }
 
 func (r *PostgresRepo) GetRecentPosts(expireInMinutes time.Duration) ([]domain.Post, error) {
-	now := time.Now()
-	log.Printf("[INFO] GetRecentPosts: fetching posts newer than %v", now.Add(-expireInMinutes*time.Minute))
+	now := time.Now().Add(-expireInMinutes * time.Minute)
+	log.Printf("[INFO] GetRecentPosts: fetching posts newer than %v", now)
 
 	rows, err := r.db.Query(`
         SELECT 
