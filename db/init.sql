@@ -10,6 +10,12 @@ CREATE TABLE characters (
     image_url TEXT NOT NULL
 );
 
+CREATE TABLE sessions (
+    id TEXT NOT NULL,
+    character_id INTEGER REFERENCES characters(id),
+    expires_at TIMESTAMP WITHOUT TIME ZONE
+);
+
 CREATE TABLE posts (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     character_id INTEGER REFERENCES characters(id),
@@ -32,13 +38,10 @@ CREATE TABLE comments (
     image_url TEXT,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
-
-CREATE TABLE sessions (
-    id TEXT NOT NULL,
-    character_id INTEGER REFERENCES characters(id),
-    expires_at TIMESTAMP WITHOUT TIME ZONE
-);
-
+CREATE TABLE user (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    user_name TEXT
+)
 CREATE INDEX idx_posts_created_at ON posts(created_at);
 CREATE INDEX idx_posts_is_archived ON posts(is_archived);
 CREATE INDEX idx_comments_post_id ON comments(post_id);
