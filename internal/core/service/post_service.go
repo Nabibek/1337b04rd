@@ -2,13 +2,11 @@
 package service
 
 import (
-	"fmt"
-	"net/http"
-	"strings"
-	"time"
-
 	"1337b04rd/internal/core/domain"
 	"1337b04rd/internal/core/ports"
+	"fmt"
+	"net/http"
+	"time"
 )
 
 type PostService struct {
@@ -150,33 +148,10 @@ func (s *PostService) GetCommentsForPost(id string) ([]*domain.Comment, error) {
 		return nil, err
 	}
 
-	fmt.Println("=== FLAT COMMENTS ===")
-	for _, c := range comments {
-		pid := "nil"
-		if c.ParentID != nil {
-			pid = *c.ParentID
-		}
-		fmt.Printf("ID: %s Parent: %s\n", c.ID, pid)
-	}
-
 	tree := BuildCommentTree(comments)
 	setDepths(tree, 0)
 
-	fmt.Println("=== TREE STRUCTURE ===")
-	printTree(tree, 0)
-
 	return tree, nil
-}
-
-func printTree(comments []*domain.Comment, indent int) {
-	for _, c := range comments {
-		fmt.Printf("%sL%d ID:%s (Replies:%d)\n",
-			strings.Repeat("  ", indent),
-			c.Depth,
-			c.ID,
-			len(c.Replies))
-		printTree(c.Replies, indent+1)
-	}
 }
 
 func BuildCommentTree(comments []domain.Comment) []*domain.Comment {
