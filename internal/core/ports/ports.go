@@ -1,10 +1,9 @@
 package ports
 
 import (
+	"1337b04rd/internal/core/domain"
 	"net/http"
 	"time"
-
-	"1337b04rd/internal/core/domain"
 )
 
 type PostRepository interface {
@@ -36,4 +35,10 @@ type SessionManager interface {
 
 type MinioUploader interface {
 	UploadToMinIO(filename, bucketType string, fileBytes []byte) (string, error)
+}
+
+type Logger interface {
+	Info(msg string)
+	Error(msg string)
+	Debug(msg string)
 }
