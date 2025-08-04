@@ -38,7 +38,7 @@ func (l *StdLogger) Error(msg string) {
 	l.errorLogger.Println(colored)
 }
 
-func (l *StdLogger) Debug(msg string) {
-	colored := fmt.Sprintf("%s[DEBUG] %s%s", colorCyan, msg, colorReset)
+func (l *StdLogger) Warn(msg string) {
+	colored := fmt.Sprintf("%s[WARN] %s%s", colorCyan, msg, colorReset)
 	l.warnLogger.Println(colored)
 }

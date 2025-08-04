@@ -1,10 +1,9 @@
 package db
 
 import (
+	"1337b04rd/internal/core/domain"
 	"log"
 	"time"
-
-	"1337b04rd/internal/core/domain"
 )
 
 func (r *PostgresRepo) InsertCharacter(character domain.Character) error {

@@ -7,6 +7,7 @@ import (
 	"1337b04rd/internal/adapters/s3"
 	"1337b04rd/internal/config"
 	"1337b04rd/internal/core/service"
+	"1337b04rd/pkg/logger"
 	"1337b04rd/pkg/session"
 	"fmt"
 	"log"
@@ -26,10 +27,11 @@ func main() {
 	}
 	database := db.InitDB()
 	defer db.Close(database)
+	logger := logger.NewStdLogger()
 
-	postRepo := db.NewPostgresRepo(database)
-	commentRepo := db.NewPostgresRepo(database)
-	characterrepo := db.NewPostgresRepo(database)
+	postRepo := db.NewPostgresRepo(database,logger)
+	commentRepo := db.NewPostgresRepo(database,logger)
+	characterrepo := db.NewPostgresRepo(database,logger)
 
 	s3.InitMinio()
 	uploader := s3.NewMinioStorage()
@@ -43,6 +45,7 @@ func main() {
 		uploader,
 		commentRepo,
 		characterrepo,
+		logger,
 	)
 
 	postHandler := handler.NewPostHandler(postService)

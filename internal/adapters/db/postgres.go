@@ -1,6 +1,7 @@
 package db
 
 import (
+	"1337b04rd/internal/core/ports"
 	"database/sql"
 	"fmt"
 	"log"
@@ -10,11 +11,12 @@ import (
 )
 
 type PostgresRepo struct {
-	db *sql.DB
+	db     *sql.DB
+	logger ports.Logger
 }
 
-func NewPostgresRepo(db *sql.DB) *PostgresRepo {
-	return &PostgresRepo{db: db}
+func NewPostgresRepo(db *sql.DB, logger ports.Logger) *PostgresRepo {
+	return &PostgresRepo{db: db, logger: logger}
 }
 
 func Close(database *sql.DB) {
@@ -45,7 +47,5 @@ func InitDB() *sql.DB {
 	if err != nil {
 		log.Fatal("Cannot connect to database:", err)
 	}
-
-	fmt.Println("Successfully connected!")
 	return db
 }

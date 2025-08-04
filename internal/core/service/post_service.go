@@ -16,6 +16,7 @@ type PostService struct {
 	uploader          ports.MinioUploader
 	commentrepo       ports.CommentRepository
 	characterrepo     ports.CharacterRepository
+	logger            ports.Logger
 }
 
 func NewPostService(
@@ -25,6 +26,7 @@ func NewPostService(
 	uploader ports.MinioUploader,
 	commentrepo ports.CommentRepository,
 	characterrepo ports.CharacterRepository,
+	logger ports.Logger,
 ) *PostService {
 	return &PostService{
 		postrepo:          postrepo,
@@ -33,6 +35,7 @@ func NewPostService(
 		uploader:          uploader,
 		commentrepo:       commentrepo,
 		characterrepo:     characterrepo,
+		logger: logger,
 	}
 }
 
@@ -132,7 +135,6 @@ func (s *PostService) AddComment(w http.ResponseWriter, r *http.Request, comment
 		Content:     comment.Content,
 	}
 
-	// Save comment to DB
 	err := s.commentrepo.AddComment(newComment)
 	if err != nil {
 		http.Error(w, "Failed to save comment", http.StatusInternalServerError)
@@ -166,7 +168,7 @@ func BuildCommentTree(comments []domain.Comment) []*domain.Comment {
 	for _, comment := range comments {
 		if comment.ParentID != nil {
 			if parent, exists := commentMap[*comment.ParentID]; exists {
-				parent.Replies = append(parent.Replies, commentMap[comment.ID]) // сохраняем ссылку
+				parent.Replies = append(parent.Replies, commentMap[comment.ID])
 			}
 		} else {
 			roots = append(roots, commentMap[comment.ID])
