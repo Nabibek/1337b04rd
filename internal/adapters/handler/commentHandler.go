@@ -1,29 +1,31 @@
 package handler
 
 import (
+	"1337b04rd/internal/core/domain"
+	"fmt"
 	"io"
-	"log"
 	"net/http"
 	"time"
-
-	"1337b04rd/internal/core/domain"
 )
 
 func (h *PostHandler) AddComment(w http.ResponseWriter, r *http.Request) {
 	err := r.ParseMultipartForm(10 << 20)
 	if err != nil {
-		log.Println("[ERROR] Failed to parse form:", err)
+		msg := fmt.Sprintf("Failed to parse form:", err)
+		h.logger.Error(msg)
 		http.Error(w, "Unable to parse form", http.StatusBadRequest)
 		return
 	}
-	log.Println("[INFO] Form parsed successfully")
+	msg := fmt.Sprintf("[Form parsed successfully")
+	h.logger.Info(msg)
 
 	var fileBytes []byte
 	var fileName string
 
 	file, fileHeader, err := r.FormFile("file")
 	if err != nil && err != http.ErrMissingFile {
-		log.Println("[ERROR] Failed to read uploaded file:", err)
+		msg := fmt.Sprintf("Failed to read uploaded file:", err)
+		h.logger.Error(msg)
 		http.Error(w, "File read error", http.StatusInternalServerError)
 		return
 	}
@@ -32,12 +34,14 @@ func (h *PostHandler) AddComment(w http.ResponseWriter, r *http.Request) {
 		defer file.Close()
 		fileBytes, err = io.ReadAll(file)
 		if err != nil {
-			log.Println("[ERROR] Failed to read file bytes:", err)
+			msg := fmt.Sprintf("Failed to read file bytes:", err)
+			h.logger.Error(msg)
 			http.Error(w, "Read error", http.StatusInternalServerError)
 			return
 		}
 		fileName = fileHeader.Filename
-		log.Println("[INFO] File uploaded:", fileName)
+		msg := fmt.Sprintf("[File uploaded:", fileName)
+		h.logger.Info(msg)
 	}
 
 	parentID := r.FormValue("parentid")
@@ -58,11 +62,13 @@ func (h *PostHandler) AddComment(w http.ResponseWriter, r *http.Request) {
 
 	err = h.postService.AddComment(w, r, comment)
 	if err != nil {
-		log.Println("[ERROR] Failed to save comment:", err)
+		msg := fmt.Sprintf("Failed to save comment:", err)
+		h.logger.Error(msg)
 		http.Error(w, "Failed to save comment", http.StatusInternalServerError)
 		return
 	}
 
-	log.Println("[INFO] Comment saved successfully for PostID:", comment.PostID)
+	msg = fmt.Sprintf("[Comment saved successfully for PostID:", comment.PostID)
+	h.logger.Info(msg)
 	http.Redirect(w, r, "/post/"+comment.PostID, http.StatusSeeOther)
 }

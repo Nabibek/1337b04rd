@@ -18,20 +18,21 @@ import (
 func main() {
 	err := config.LoadEnvFile(".env")
 	if err != nil {
-		fmt.Println(err)
+		log.Fatal(err)
 	}
 
 	port := os.Getenv("PORT")
 	if port == "" {
-		fmt.Println("PORT value is not assigned")
+		log.Fatal("PORT value is not assigned")
+		return
 	}
 	database := db.InitDB()
 	defer db.Close(database)
 	logger := logger.NewStdLogger()
 
-	postRepo := db.NewPostgresRepo(database,logger)
-	commentRepo := db.NewPostgresRepo(database,logger)
-	characterrepo := db.NewPostgresRepo(database,logger)
+	postRepo := db.NewPostgresRepo(database, logger)
+	commentRepo := db.NewPostgresRepo(database, logger)
+	characterrepo := db.NewPostgresRepo(database, logger)
 
 	s3.InitMinio()
 	uploader := s3.NewMinioStorage()
@@ -48,7 +49,7 @@ func main() {
 		logger,
 	)
 
-	postHandler := handler.NewPostHandler(postService)
+	postHandler := handler.NewPostHandler(postService,logger)
 	router := handler.NewRouter(postHandler)
 
 	if database == nil {

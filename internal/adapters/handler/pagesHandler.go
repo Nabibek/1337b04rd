@@ -1,72 +1,85 @@
 package handler
 
 import (
+	"fmt"
 	"html/template"
 	"log"
 	"net/http"
 )
 
 func (h *PostHandler) Homepage(w http.ResponseWriter, r *http.Request) {
-	log.Println("[INFO] Homepage requested")
+	msg := fmt.Sprintf("Homepage requested")
+	h.logger.Info(msg)
 
 	posts, err := h.postService.GetRecentPosts(15)
 	if err != nil {
-		log.Println("[ERROR] Failed to get recent posts:", err)
+		msg := fmt.Sprintf("Failed to get recent posts:", err)
+		h.logger.Error(msg)
 		http.Error(w, "Unable to load posts", http.StatusInternalServerError)
 		return
 	}
-	log.Printf("[INFO] Loaded %d recent posts", len(posts))
+	msg = fmt.Sprintf("Loaded %d recent posts", len(posts))
+	h.logger.Info(msg)
 
 	tmpl, err := template.ParseFiles(
 		"static/templates/base.html",
 		"static/templates/catalog.html",
 	)
 	if err != nil {
-		log.Println("[ERROR] Failed to parse homepage templates:", err)
+		msg := fmt.Sprintf("Failed to parse homepage templates:", err)
+		h.logger.Error(msg)
 		http.Error(w, "Error loading page", http.StatusInternalServerError)
 		return
 	}
 
 	if err := tmpl.ExecuteTemplate(w, "base.html", posts); err != nil {
-		log.Println("[ERROR] Failed to render homepage template:", err)
+		msg := fmt.Sprintf("Failed to render homepage template:", err)
+		h.logger.Error(msg)
 		http.Error(w, "Error rendering page", http.StatusInternalServerError)
 		return
 	}
 
-	log.Println("[INFO] Homepage rendered successfully")
+	msg = fmt.Sprintf("Homepage rendered successfully")
+	h.logger.Info(msg)
 }
 
 func (h *PostHandler) Archivepage(w http.ResponseWriter, r *http.Request) {
-	log.Println("[INFO] Archive page requested")
+	msg := fmt.Sprintf("Archive page requested")
+	h.logger.Info(msg)
 
 	if err := h.postService.ArchivePosts(15); err != nil {
-		log.Println("[WARN] ArchivePosts failed (not critical):", err)
+		msg := fmt.Sprintf("ArchivePosts failed (not critical):", err)
+		h.logger.Warn(msg)
 		// не прерываем выполнение, просто лог
 	}
 
 	posts, err := h.postService.GetArchivedPosts()
 	if err != nil {
-		log.Println("[ERROR] Failed to get archived posts:", err)
+		msg := fmt.Sprintf("Failed to get archived posts:", err)
+		h.logger.Error(msg)
 		http.Error(w, "Unable to load archived posts", http.StatusInternalServerError)
 		return
 	}
-	log.Printf("[INFO] Loaded %d archived posts", len(posts))
+	log.Printf("Loaded %d archived posts", len(posts))
 
 	tmpl, err := template.ParseFiles(
 		"static/templates/base.html",
 		"static/templates/archive.html",
 	)
 	if err != nil {
-		log.Println("[ERROR] Failed to parse archive templates:", err)
+		msg := fmt.Sprintf("Failed to parse archive templates:", err)
+		h.logger.Error(msg)
 		http.Error(w, "Error loading page", http.StatusInternalServerError)
 		return
 	}
 
 	if err := tmpl.ExecuteTemplate(w, "base.html", posts); err != nil {
-		log.Println("[ERROR] Failed to render archive template:", err)
+		msg := fmt.Sprintf("Failed to render archive template:", err)
+		h.logger.Error(msg)
 		http.Error(w, "Error rendering page", http.StatusInternalServerError)
 		return
 	}
 
-	log.Println("[INFO] Archive page rendered successfully")
+	msg = fmt.Sprintf("Archive page rendered successfully")
+	h.logger.Info(msg)
 }

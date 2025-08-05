@@ -14,31 +14,38 @@ const (
 	colorCyan   = "\033[36m"
 )
 
+type colorWriter struct {
+	colorCode string
+	writer    *os.File
+}
+
 type StdLogger struct {
 	infoLogger  *log.Logger
 	errorLogger *log.Logger
 	warnLogger  *log.Logger
 }
 
+func (cw *colorWriter) Write(p []byte) (n int, err error) {
+	colored := fmt.Sprintf("%s%s%s", cw.colorCode, p, colorReset)
+	return cw.writer.Write([]byte(colored))
+}
+
 func NewStdLogger() *StdLogger {
 	return &StdLogger{
-		infoLogger:  log.New(os.Stdout, "[INFO] ", log.Ldate|log.Ltime|log.Lshortfile),
-		errorLogger: log.New(os.Stderr, "[ERROR] ", log.Ldate|log.Ltime|log.Lshortfile),
-		warnLogger:  log.New(os.Stdout, "[WARN] ", log.Ldate|log.Ltime|log.Lshortfile),
+		infoLogger: log.New(&colorWriter{colorCode: colorGreen, writer: os.Stdout}, "[INFO] ", log.Ldate|log.Ltime|log.Lshortfile),
+		errorLogger: log.New(&colorWriter{colorCode: colorRed, writer: os.Stderr}, "[ERROR] ", log.Ldate|log.Ltime|log.Lshortfile),
+		warnLogger: log.New(&colorWriter{colorCode: colorCyan, writer: os.Stdout}, "[WARN] ", log.Ldate|log.Ltime|log.Lshortfile),
 	}
 }
 
 func (l *StdLogger) Info(msg string) {
-	colored := fmt.Sprintf("%s[INFO] %s%s", colorGreen, msg, colorReset)
-	l.infoLogger.Println(colored)
+	l.infoLogger.Println(msg)
 }
 
 func (l *StdLogger) Error(msg string) {
-	colored := fmt.Sprintf("%s[ERROR] %s%s", colorRed, msg, colorReset)
-	l.errorLogger.Println(colored)
+	l.errorLogger.Println(msg)
 }
 
 func (l *StdLogger) Warn(msg string) {
-	colored := fmt.Sprintf("%s[WARN] %s%s", colorCyan, msg, colorReset)
-	l.warnLogger.Println(colored)
+	l.warnLogger.Println(msg)
 }

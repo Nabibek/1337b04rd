@@ -2,7 +2,7 @@ package db
 
 import (
 	"1337b04rd/internal/core/domain"
-	"log"
+	"fmt"
 	"time"
 )
 
@@ -10,10 +10,12 @@ func (r *PostgresRepo) InsertCharacter(character domain.Character) error {
 	_, err := r.db.Exec(`INSERT INTO characters (id, name, image_url) VALUES ($1, $2, $3)`,
 		character.ID, character.Name, character.Image)
 	if err != nil {
-		log.Printf("[ERROR] InsertCharacter: failed to insert character %s (%s): %v", character.Name, character.ID, err)
+		msg := fmt.Sprintf("InsertCharacter: failed to insert character %s (%s): %v", character.Name, character.ID, err)
+		r.logger.Error(msg)
 		return err
 	} else {
-		log.Printf("[INFO] InsertCharacter: character %s (%s) inserted successfully", character.Name, character.ID)
+		msg := fmt.Sprintf("InsertCharacter: character %s (%s) inserted successfully", character.Name, character.ID)
+		r.logger.Info(msg)
 	}
 
 	return nil
@@ -25,22 +27,27 @@ func (r *PostgresRepo) AddComment(comment domain.Comment) error {
 		VALUES ($1, $2, $3, $4, $5, $6, $7)`,
 		comment.PostID, comment.ParentID, comment.CharacterID, comment.Name, comment.Content, comment.ImageURL, time.Now())
 	if err != nil {
-		log.Printf("[ERROR] AddComment: failed to insert comment on post %s: %v", comment.PostID, err)
+		msg := fmt.Sprintf("AddComment: failed to insert comment on post %s: %v", comment.PostID, err)
+		r.logger.Error(msg)
 		return err
 	}
-	log.Printf("[INFO] AddComment: comment added to post %s by %s", comment.PostID, comment.Name)
+	msg := fmt.Sprintf("AddComment: comment added to post %s by %s", comment.PostID, comment.Name)
+	r.logger.Info(msg)
 
 	_, err = r.db.Exec(`UPDATE posts SET last_commented_at = NOW() WHERE id = $1`, comment.PostID)
 	if err != nil {
-		log.Printf("[WARN] AddComment: failed to update last_commented_at for post %s: %v", comment.PostID, err)
+		msg := fmt.Sprintf("AddComment: failed to update last_commented_at for post %s: %v", comment.PostID, err)
+		r.logger.Warn(msg)
 	} else {
-		log.Printf("[INFO] AddComment: last_commented_at updated for post %s", comment.PostID)
+		msg := fmt.Sprintf("AddComment: last_commented_at updated for post %s", comment.PostID)
+		r.logger.Info(msg)
 	}
 
 	if comment.Name != "" {
 		err := r.UpdateUserNameEverywhere(comment.CharacterID, comment.Name)
 		if err != nil {
-			log.Printf("[ERROR] InsertPost: failed to update name in posts: %v", err)
+			msg := fmt.Sprintf("InsertPost: failed to update name in posts: %v", err)
+			r.logger.Error(msg)
 			return err
 		}
 	}
@@ -48,7 +55,8 @@ func (r *PostgresRepo) AddComment(comment domain.Comment) error {
 }
 
 func (r *PostgresRepo) GetCommentsForPost(postID string) ([]domain.Comment, error) {
-	log.Printf("[INFO] GetCommentsForPost: fetching comments for post %s", postID)
+	msg := fmt.Sprintf("GetCommentsForPost: fetching comments for post %s", postID)
+	r.logger.Info(msg)
 
 	rows, err := r.db.Query(`
 		SELECT 
@@ -69,7 +77,8 @@ func (r *PostgresRepo) GetCommentsForPost(postID string) ([]domain.Comment, erro
 		ORDER BY c.created_at ASC
 	`, postID)
 	if err != nil {
-		log.Printf("[ERROR] GetCommentsForPost: query failed for post %s: %v", postID, err)
+		msg := fmt.Sprintf("GetCommentsForPost: query failed for post %s: %v", postID, err)
+		r.logger.Error(msg)
 		return nil, err
 	}
 	defer rows.Close()
@@ -95,7 +104,8 @@ func (r *PostgresRepo) GetCommentsForPost(postID string) ([]domain.Comment, erro
 			&character.Image,
 		)
 		if err != nil {
-			log.Printf("[ERROR] GetCommentsForPost: row scan failed: %v", err)
+			msg := fmt.Sprintf("GetCommentsForPost: row scan failed: %v", err)
+			r.logger.Error(msg)
 			return nil, err
 		}
 		comment.ParentID = parentID
@@ -104,10 +114,13 @@ func (r *PostgresRepo) GetCommentsForPost(postID string) ([]domain.Comment, erro
 	}
 
 	if err = rows.Err(); err != nil {
-		log.Printf("[ERROR] GetCommentsForPost: rows iteration error: %v", err)
+		msg := fmt.Sprintf("GetCommentsForPost: rows iteration error: %v", err)
+		r.logger.Error(msg)
 		return nil, err
 	}
 
-	log.Printf("[INFO] GetCommentsForPost: fetched %d comments for post %s", len(comments), postID)
+	msg = fmt.Sprintf("GetCommentsForPost: fetched %d comments for post %s", len(comments), postID)
+	r.logger.Info(msg)
+
 	return comments, nil
 }
