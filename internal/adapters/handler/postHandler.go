@@ -1,12 +1,13 @@
 package handler
 
 import (
-	"1337b04rd/internal/core/domain"
-	"1337b04rd/internal/core/ports"
 	"fmt"
 	"html/template"
 	"io"
 	"net/http"
+
+	"1337b04rd/internal/core/domain"
+	"1337b04rd/internal/core/ports"
 )
 
 type PostHandler struct {
@@ -19,30 +20,30 @@ func NewPostHandler(service ports.PostService, logger ports.Logger) *PostHandler
 }
 
 func (h *PostHandler) Handler(w http.ResponseWriter, r *http.Request) {
-	msg := fmt.Sprintf("Serving post creation page")
+	msg := fmt.Sprintf("%s creation page", "Serving post")
 	h.logger.Info(msg)
 	tmpl, err := template.ParseFiles(
 		"static/templates/base.html",
 		"static/templates/create-post.html",
 	)
 	if err != nil {
-		msg := fmt.Sprintf("Failed to parse post creation templates:", err)
+		msg := fmt.Sprintf("Failed to parse post creation templates: %v", err)
 		h.logger.Error(msg)
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
 	if err := tmpl.ExecuteTemplate(w, "base.html", nil); err != nil {
-		msg := fmt.Sprintf("Failed to render post creation page:", err)
+		msg := fmt.Sprintf("Failed to render post creation page: %v", err)
 		h.logger.Error(msg)
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 	}
 }
 
 func (h *PostHandler) CreatePost(w http.ResponseWriter, r *http.Request) {
-	msg := fmt.Sprintf("Attempting to create new post")
+	msg := fmt.Sprintf("%s to create new post", "Attempting")
 	h.logger.Info(msg)
 	if err := r.ParseMultipartForm(10 << 20); err != nil {
-		msg := fmt.Sprintf("Failed to parse multipart form:", err)
+		msg := fmt.Sprintf("Failed to parse multipart form: %v", err)
 		h.logger.Error(msg)
 		http.Error(w, "Unable to parse form", http.StatusBadRequest)
 		return
@@ -53,7 +54,7 @@ func (h *PostHandler) CreatePost(w http.ResponseWriter, r *http.Request) {
 
 	file, fileHeader, err := r.FormFile("file")
 	if err != nil && err != http.ErrMissingFile {
-		msg := fmt.Sprintf("Failed to retrieve file from form:", err)
+		msg := fmt.Sprintf("Failed to retrieve file from form: %v", err)
 		h.logger.Error(msg)
 		http.Error(w, "File read error", http.StatusInternalServerError)
 		return
@@ -63,7 +64,7 @@ func (h *PostHandler) CreatePost(w http.ResponseWriter, r *http.Request) {
 		defer file.Close()
 		fileBytes, err = io.ReadAll(file)
 		if err != nil {
-			msg := fmt.Sprintf("Failed to read uploaded file:", err)
+			msg := fmt.Sprintf("Failed to read uploaded file: %v", err)
 			h.logger.Error(msg)
 			http.Error(w, "Read error", http.StatusInternalServerError)
 			return
@@ -84,13 +85,13 @@ func (h *PostHandler) CreatePost(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if err := h.postService.CreatePost(newPost); err != nil {
-		msg := fmt.Sprintf("Failed to save post:", err)
+		msg := fmt.Sprintf("Failed to save post: %v", err)
 		h.logger.Error(msg)
 		http.Error(w, "Failed to save post", http.StatusInternalServerError)
 		return
 	}
 
-	msg = fmt.Sprintf("New post created successfully, redirecting to homepage")
+	msg = fmt.Sprintf("%s, redirecting to homepage", "New post created successfully")
 	h.logger.Info(msg)
 	http.Redirect(w, r, "/", http.StatusSeeOther)
 }
@@ -127,14 +128,14 @@ func (h *PostHandler) ArchivePost(w http.ResponseWriter, r *http.Request) {
 		"static/templates/archive-post.html",
 	)
 	if err != nil {
-		msg := fmt.Sprintf("Failed to parse archive post templates:", err)
+		msg := fmt.Sprintf("Failed to parse archive post templates: %v", err)
 		h.logger.Error(msg)
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
 
 	if err := tmpl.ExecuteTemplate(w, "base.html", data); err != nil {
-		msg := fmt.Sprintf("Failed to render archive post page:", err)
+		msg := fmt.Sprintf("Failed to render archive post page: %v", err)
 		h.logger.Error(msg)
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 	}
@@ -174,14 +175,14 @@ func (h *PostHandler) ViewPost(w http.ResponseWriter, r *http.Request) {
 		"static/templates/post-detail.html",
 	)
 	if err != nil {
-		msg := fmt.Sprintf("Failed to parse post detail templates:", err)
+		msg := fmt.Sprintf("Failed to parse post detail templates: %v", err)
 		h.logger.Error(msg)
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
 
 	if err := tmpl.ExecuteTemplate(w, "base.html", data); err != nil {
-		msg := fmt.Sprintf("Failed to render post detail page:", err)
+		msg := fmt.Sprintf("Failed to render post detail page: %v", err)
 		h.logger.Error(msg)
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 	}

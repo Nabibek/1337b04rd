@@ -1,20 +1,21 @@
 package db
 
 import (
-	"1337b04rd/internal/core/domain"
 	"fmt"
 	"time"
+
+	"1337b04rd/internal/core/domain"
 )
 
 func (r *PostgresRepo) InsertCharacter(character domain.Character) error {
 	_, err := r.db.Exec(`INSERT INTO characters (id, name, image_url) VALUES ($1, $2, $3)`,
 		character.ID, character.Name, character.Image)
 	if err != nil {
-		msg := fmt.Sprintf("InsertCharacter: failed to insert character %s (%s): %v", character.Name, character.ID, err)
+		msg := fmt.Sprintf("InsertCharacter: failed to insert character %s (%v): %v", character.Name, character.ID, err)
 		r.logger.Error(msg)
 		return err
 	} else {
-		msg := fmt.Sprintf("InsertCharacter: character %s (%s) inserted successfully", character.Name, character.ID)
+		msg := fmt.Sprintf("InsertCharacter: character %s (%v) inserted successfully", character.Name, character.ID)
 		r.logger.Info(msg)
 	}
 

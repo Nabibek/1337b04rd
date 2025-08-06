@@ -1,9 +1,10 @@
 package db
 
 import (
-	"1337b04rd/internal/core/domain"
 	"fmt"
 	"time"
+
+	"1337b04rd/internal/core/domain"
 )
 
 func (r *PostgresRepo) InsertPost(post domain.Post) error {
@@ -82,7 +83,7 @@ func (r *PostgresRepo) GetRecentPosts(expireInMinutes time.Duration) ([]domain.P
 }
 
 func (r *PostgresRepo) GetArchivedPosts() ([]domain.Post, error) {
-	msg := fmt.Sprintf("GetArchivedPosts: fetching archived posts")
+	msg := "GetArchivedPosts: fetching archived posts"
 	r.logger.Info(msg)
 
 	rows, err := r.db.Query(`
