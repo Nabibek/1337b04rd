@@ -1,10 +1,9 @@
 package ports
 
 import (
+	"1337b04rd/internal/core/domain"
 	"net/http"
 	"time"
-
-	"1337b04rd/internal/core/domain"
 )
 
 type PostService interface {

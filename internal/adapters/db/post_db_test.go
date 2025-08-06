@@ -1,14 +1,13 @@
 package db_test
 
 import (
+	"1337b04rd/internal/adapters/db"
+	"1337b04rd/internal/core/domain"
 	"fmt"
 	"log"
 	"strings"
 	"testing"
 	"time"
-
-	"1337b04rd/internal/adapters/db"
-	"1337b04rd/internal/core/domain"
 
 	_ "github.com/lib/pq"
 )

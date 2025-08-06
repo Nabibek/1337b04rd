@@ -1,10 +1,9 @@
 package db
 
 import (
+	"1337b04rd/internal/core/domain"
 	"fmt"
 	"time"
-
-	"1337b04rd/internal/core/domain"
 )
 
 func (r *PostgresRepo) InsertPost(post domain.Post) error {

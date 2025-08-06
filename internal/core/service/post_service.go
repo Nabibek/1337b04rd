@@ -35,7 +35,7 @@ func NewPostService(
 		uploader:          uploader,
 		commentrepo:       commentrepo,
 		characterrepo:     characterrepo,
-		logger: logger,
+		logger:            logger,
 	}
 }
 

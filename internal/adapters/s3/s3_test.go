@@ -1,13 +1,12 @@
 package s3_test
 
 import (
+	"1337b04rd/internal/adapters/s3"
 	"bytes"
 	"crypto/hmac"
 	"crypto/sha256"
 	"os"
 	"testing"
-
-	"1337b04rd/internal/adapters/s3"
 )
 
 func TestHexSHA256(t *testing.T) {

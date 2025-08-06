@@ -49,7 +49,7 @@ func main() {
 		logger,
 	)
 
-	postHandler := handler.NewPostHandler(postService,logger)
+	postHandler := handler.NewPostHandler(postService, logger)
 	router := handler.NewRouter(postHandler)
 
 	if database == nil {

@@ -1,12 +1,11 @@
 package handler
 
 import (
+	"1337b04rd/internal/core/domain"
 	"fmt"
 	"io"
 	"net/http"
 	"time"
-
-	"1337b04rd/internal/core/domain"
 )
 
 func (h *PostHandler) AddComment(w http.ResponseWriter, r *http.Request) {

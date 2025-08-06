@@ -1,6 +1,7 @@
 package handler
 
 import (
+	"1337b04rd/internal/core/domain"
 	"bytes"
 	"fmt"
 	"io"
@@ -10,8 +11,6 @@ import (
 	"strings"
 	"testing"
 	"time"
-
-	"1337b04rd/internal/core/domain"
 )
 
 // mockPostService реализует интерфейс ports.PostService

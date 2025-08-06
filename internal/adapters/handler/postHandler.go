@@ -1,13 +1,12 @@
 package handler
 
 import (
+	"1337b04rd/internal/core/domain"
+	"1337b04rd/internal/core/ports"
 	"fmt"
 	"html/template"
 	"io"
 	"net/http"
-
-	"1337b04rd/internal/core/domain"
-	"1337b04rd/internal/core/ports"
 )
 
 type PostHandler struct {

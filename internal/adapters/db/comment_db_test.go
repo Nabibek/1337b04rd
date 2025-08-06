@@ -1,12 +1,11 @@
 package db_test
 
 import (
+	"1337b04rd/internal/adapters/db"
+	"1337b04rd/internal/core/domain"
 	"database/sql"
 	"os"
 	"testing"
-
-	"1337b04rd/internal/adapters/db"
-	"1337b04rd/internal/core/domain"
 
 	_ "github.com/lib/pq"
 )

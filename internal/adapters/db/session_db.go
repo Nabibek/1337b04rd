@@ -1,11 +1,10 @@
 package db
 
 import (
+	"1337b04rd/internal/core/domain"
 	"database/sql"
 	"fmt"
 	"log/slog"
-
-	"1337b04rd/internal/core/domain"
 )
 
 func (r *PostgresRepo) InsertSession(session domain.Session) {
