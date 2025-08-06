@@ -26,15 +26,27 @@ type StdLogger struct {
 }
 
 func (cw *colorWriter) Write(p []byte) (n int, err error) {
-	colored := fmt.Sprintf("%s%s%s", cw.colorCode, p, colorReset)
+	hasNewline := false
+	if len(p) > 0 && p[len(p)-1] == '\n' {
+		p = p[:len(p)-1]
+		hasNewline = true
+	}
+
+	str := string(p)
+	suffix := colorReset
+	if hasNewline {
+		suffix += "\n"
+	}
+
+	colored := fmt.Sprintf("%s%s%s", cw.colorCode, str, suffix)
 	return cw.writer.Write([]byte(colored))
 }
 
 func NewStdLogger() *StdLogger {
 	return &StdLogger{
-		infoLogger: log.New(&colorWriter{colorCode: colorGreen, writer: os.Stdout}, "[INFO] ", log.Ldate|log.Ltime|log.Lshortfile),
+		infoLogger:  log.New(&colorWriter{colorCode: colorGreen, writer: os.Stdout}, "[INFO] ", log.Ldate|log.Ltime|log.Lshortfile),
 		errorLogger: log.New(&colorWriter{colorCode: colorRed, writer: os.Stderr}, "[ERROR] ", log.Ldate|log.Ltime|log.Lshortfile),
-		warnLogger: log.New(&colorWriter{colorCode: colorCyan, writer: os.Stdout}, "[WARN] ", log.Ldate|log.Ltime|log.Lshortfile),
+		warnLogger:  log.New(&colorWriter{colorCode: colorCyan, writer: os.Stdout}, "[WARN] ", log.Ldate|log.Ltime|log.Lshortfile),
 	}
 }
 
