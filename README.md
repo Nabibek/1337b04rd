@@ -36,7 +36,7 @@ Start the full stack with MinIO and PostgreSQL:
 docker-compose up --build
 ```
 
-App will be available at `http://localhost:8080`
+App will be available at `http://localhost:3000`
 
 MinIO service will be available at: `http://localhost:9001` (user: `minioadmin`, password: `minioadmin`)
 
