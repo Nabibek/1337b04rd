@@ -1,12 +1,6 @@
 package main
 
 import (
-	"flag"
-	"fmt"
-	"log"
-	"net/http"
-	"strconv"
-
 	"1337b04rd/internal/adapters/db"
 	"1337b04rd/internal/adapters/handler"
 	"1337b04rd/internal/adapters/rickmorty"
@@ -15,6 +9,11 @@ import (
 	"1337b04rd/internal/core/service"
 	"1337b04rd/pkg/logger"
 	"1337b04rd/pkg/session"
+	"flag"
+	"fmt"
+	"log"
+	"net/http"
+	"strconv"
 )
 
 func main() {
