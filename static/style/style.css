@@ -326,3 +326,12 @@ input[type="file"] {
     font-size: 0.9em;
     color: #666;
 }
+
+/* Prevent Name Overflow */
+.comment-meta, .post-meta, .comment-header div {
+    overflow: hidden;       /* Обрезает переполненный текст */
+    text-overflow: ellipsis; /* Добавляет "..." для обрезанных текстов */
+    white-space: nowrap;    /* Предотвращает перенос текста на новую строку */
+    width: 100%;            /* Ограничивает ширину */
+    max-width: 100%;        /* Ожидается, что блок будет ограничен родительским элементом */
+}
